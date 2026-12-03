@@ -2,7 +2,7 @@
 // when the address it published is the one to use. Run with: npm run test:site.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO_TERMINATE_HOURS, DISK_GB, ONLY_MAKERS, cleanPicks, libraryOf, STANDARD_GPUS, TURBO_GPUS, isLive, liveAddress, machineState, nextGpu, movedPrice, nextGpuAfterFailedOperation, pickMachine, pickOffering, withDisk } from '../../lib/gpuaiShared.ts';
+import { AUTO_TERMINATE_HOURS, DISK_GB, allPrices, gpuOptions, MAX_PRICE_PAGES, ONLY_MAKERS, cleanPicks, libraryOf, STANDARD_GPUS, TURBO_GPUS, isLive, liveAddress, machineState, nextGpu, movedPrice, nextGpuAfterFailedOperation, pickMachine, pickOffering, withDisk } from '../../lib/gpuaiShared.ts';
 
 const inst = (o) => ({ id: 'gpu-1', name: 'orbit-ai', status: 'running', created_at: '2026-11-04T10:00:00Z', ...o });
 
@@ -141,4 +141,42 @@ test('every GPU to choose from: the cheapest machine of each type with room, wha
   assert.equal(draw.options.find((x) => x.gpu === 'l40s').fits, 'some');
   assert.equal(cleanGpu('h200_nvl'), 'h200_nvl');
   assert.equal(cleanGpu('H200; rm'), null);
+});
+
+test('the whole price list is read, every page: the H100s were on the second page', async () => {
+  const row = (gpu_type, price_per_hour, offering_id) => ({ gpu_type, gpu_count: 1, tier: 'on_demand', price_per_hour, available: 2, instance_disk_gb: 100, disk_configurable: true, disk_price_per_gb_hour: 0, offering_id });
+  const pages = {
+    '': { data: [row('rtx_a6000', 0.48, 'a')], next_cursor: 'p2' },
+    p2: { data: [row('h100_pcie', 2.57, 'b'), row('h200_sxm', 4.31, 'c')], next_cursor: 'p3' },
+    p3: { data: [row('rtx_4090', 0.41, 'd')], next_cursor: null },
+  };
+  const asked = [];
+  const all = await allPrices(async (cursor) => {
+    asked.push(cursor);
+    return pages[cursor ?? ''];
+  });
+  assert.deepEqual(asked, [null, 'p2', 'p3']);
+  assert.deepEqual(all.map((o) => o.offering_id), ['a', 'b', 'c', 'd']);
+  const { options } = gpuOptions(all, 'ai');
+  assert.deepEqual(options.map((o) => o.gpu), ['rtx_4090', 'rtx_a6000', 'h100_pcie', 'h200_sxm']);
+  assert.equal(options.find((o) => o.gpu === 'h100_pcie').name, 'H100 PCIe');
+});
+
+test('a price list that repeats its cursor, or never ends, stops', async () => {
+  let n = 0;
+  await allPrices(async () => (n++, { data: [], next_cursor: 'same' }));
+  assert.equal(n, 2);
+  n = 0;
+  await allPrices(async () => (n++, { data: [], next_cursor: `c${n}` }));
+  assert.equal(n, MAX_PRICE_PAGES);
+});
+
+test('every GPU type GPU.ai lists today has a name and memory size; the V100 is left out', () => {
+  const types = ['a100_40gb', 'a100_80gb', 'a16', 'a40', 'b200', 'b300', 'h100_nvl', 'h100_pcie', 'h100_sxm', 'h200_nvl', 'h200_sxm', 'l4', 'l40', 'l40s', 'rtx_2000_ada', 'rtx_3080', 'rtx_3090', 'rtx_4000_ada', 'rtx_4080', 'rtx_4090', 'rtx_5000_ada', 'rtx_5080', 'rtx_5090', 'rtx_6000_ada', 'rtx_a4000', 'rtx_a4500', 'rtx_a5000', 'rtx_a6000', 'rtx_pro_4000', 'rtx_pro_4500', 'rtx_pro_5000', 'rtx_pro_6000', 'v100'];
+  const list = types.map((gpu_type, i) => ({ gpu_type, gpu_count: 1, tier: 'on_demand', price_per_hour: 0.1 + i / 10, available: 1, instance_disk_gb: 100, disk_configurable: true, offering_id: `o${i}` }));
+  const { options, recommended } = gpuOptions(list, 'ai');
+  assert.equal(options.length, types.length - 1);
+  assert.ok(!options.some((o) => o.gpu === 'v100'));
+  for (const o of options) assert.ok(o.memoryGb > 0 && !/_/.test(o.name), `${o.gpu} has a name and memory`);
+  assert.equal(recommended, 'a100_80gb'); // the cheapest with 48 GB or more in this made-up list
 });
