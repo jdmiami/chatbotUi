@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { GPUAI_API } from './gpuai';
-import { AUTO_TERMINATE_HOURS, DISK_FOR, FIRST_KEY, GPU_INFO, LIBRARY_KEY, NOTE_KEYS, ONLY_MAKERS, cleanPicks, gpuOptions, libraryOf, type MachineKind, STANDARD_GPUS, TURBO_GPUS, liveAddress, machineState, movedPrice, nextGpu, PRICE_SLACK, nextGpuAfterFailedOperation, pickMachine, pickOffering, type GpuChoice, type GpuaiInstance, type MachineNote, type Offering } from './gpuaiShared';
+import { AUTO_TERMINATE_HOURS, allPrices, DISK_FOR, FIRST_KEY, GPU_INFO, LIBRARY_KEY, NOTE_KEYS, ONLY_MAKERS, cleanPicks, gpuOptions, libraryOf, type MachineKind, STANDARD_GPUS, TURBO_GPUS, liveAddress, machineState, movedPrice, nextGpu, PRICE_SLACK, nextGpuAfterFailedOperation, pickMachine, pickOffering, type GpuChoice, type GpuaiInstance, type MachineNote, type Offering, type PricePage } from './gpuaiShared';
 import { imageBuilt, imageFor } from './serverlessShared';
 import { createR2, r2Config } from './r2';
 import { autoOffMinutes } from './autoOff';
@@ -118,11 +118,14 @@ export async function machineGpuOptions(kind: MachineKind = 'ai') {
   return gpuOptions(await priceList(), kind);
 }
 
-/** GPU.ai's live price list (public, no key needed). */
+/** GPU.ai's live price list, every page of it (public, no key needed). */
 async function priceList(): Promise<Offering[]> {
-  const res = await fetch(`${GPUAI_API}/pricing`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new Error(`GPU.ai's price list answered ${res.status}`);
-  return ((await res.json()) as { data?: Offering[] }).data ?? [];
+  return allPrices(async (cursor) => {
+    const q = new URLSearchParams({ limit: '200', ...(cursor ? { cursor } : {}) });
+    const res = await fetch(`${GPUAI_API}/pricing?${q}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) throw new Error(`GPU.ai's price list answered ${res.status}`);
+    return (await res.json()) as PricePage;
+  });
 }
 
 /** Watch an operation for a few seconds: GPU.ai refuses some launches at once (a fixed disk, gone capacity). */

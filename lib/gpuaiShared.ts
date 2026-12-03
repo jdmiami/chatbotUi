@@ -125,6 +125,33 @@ export interface Offering {
   region?: string;
 }
 
+/** One page of GPU.ai's price list: up to 200 rows, and the cursor for the next page (null on the last). */
+export interface PricePage {
+  data?: Offering[];
+  next_cursor?: string | null;
+}
+/** The most pages read (200 rows each): GPU.ai lists about 400 machines, so 2 today. */
+export const MAX_PRICE_PAGES = 20;
+
+/**
+ * GPU.ai's whole price list. It comes in pages, and the first one alone misses most GPU types (the
+ * H100s and H200s among them), so every page is read, up to MAX_PRICE_PAGES. A repeated cursor stops.
+ */
+export async function allPrices(page: (cursor: string | null) => Promise<PricePage>): Promise<Offering[]> {
+  const rows: Offering[] = [];
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  for (let i = 0; i < MAX_PRICE_PAGES; i++) {
+    const body = await page(cursor);
+    if (Array.isArray(body?.data)) rows.push(...body.data);
+    const next = typeof body?.next_cursor === 'string' && body.next_cursor ? body.next_cursor : null;
+    if (!next || seen.has(next)) break;
+    seen.add(next);
+    cursor = next;
+  }
+  return rows;
+}
+
 /**
  * The machine to start for one GPU type: the cheapest free single-GPU offering that has room for the
  * makers. A fixed disk must already be big enough (most machines: GPU.ai refuses a size there); a
@@ -178,7 +205,13 @@ export const DISK_FOR: Record<MachineKind, number> = { ai: DISK_GB, canvas: 200 
  * price list names the type only. AMD and Arm machines are left out: the image is built for NVIDIA on x86.
  */
 export const GPU_INFO: Record<string, { name: string; memoryGb: number; speed: number }> = {
+  a16: { name: 'A16', memoryGb: 16, speed: 0.2 },
+  rtx_3080: { name: 'RTX 3080', memoryGb: 10, speed: 0.7 },
+  rtx_a4000: { name: 'RTX A4000', memoryGb: 16, speed: 0.5 },
   rtx_2000_ada: { name: 'RTX 2000 Ada', memoryGb: 16, speed: 0.3 },
+  rtx_4080: { name: 'RTX 4080', memoryGb: 16, speed: 1.2 },
+  rtx_5080: { name: 'RTX 5080', memoryGb: 16, speed: 1.4 },
+  rtx_pro_4000: { name: 'RTX PRO 4000', memoryGb: 24, speed: 0.9 },
   rtx_4000_ada: { name: 'RTX 4000 Ada', memoryGb: 20, speed: 0.5 },
   rtx_a4500: { name: 'RTX A4500', memoryGb: 20, speed: 0.6 },
   rtx_a5000: { name: 'RTX A5000', memoryGb: 24, speed: 0.7 },
@@ -186,6 +219,9 @@ export const GPU_INFO: Record<string, { name: string; memoryGb: number; speed: n
   rtx_3090: { name: 'RTX 3090', memoryGb: 24, speed: 0.9 },
   rtx_4090: { name: 'RTX 4090', memoryGb: 24, speed: 1.6 },
   rtx_5090: { name: 'RTX 5090', memoryGb: 32, speed: 2 },
+  rtx_5000_ada: { name: 'RTX 5000 Ada', memoryGb: 32, speed: 1.3 },
+  rtx_pro_4500: { name: 'RTX PRO 4500', memoryGb: 32, speed: 1.2 },
+  rtx_pro_5000: { name: 'RTX PRO 5000', memoryGb: 48, speed: 1.8 },
   a40: { name: 'A40', memoryGb: 48, speed: 0.9 },
   rtx_a6000: { name: 'RTX A6000', memoryGb: 48, speed: 1 },
   rtx_6000_ada: { name: 'RTX 6000 Ada', memoryGb: 48, speed: 1.8 },
@@ -202,7 +238,8 @@ export const GPU_INFO: Record<string, { name: string; memoryGb: number; speed: n
   b200: { name: 'B200', memoryGb: 180, speed: 8 },
   b300: { name: 'B300', memoryGb: 288, speed: 9 },
 };
-const NOT_NVIDIA_X86 = /^(mi\d|gh\d|gb\d)/i;
+/** Left out: AMD and Arm machines, and the V100 (too old for the image's CUDA build). */
+const NOT_NVIDIA_X86 = /^(mi\d|gh\d|gb\d|v100)/i;
 
 /** One GPU to choose before turning a machine on: the cheapest machine of that type with room for it. */
 export interface GpuOption {
