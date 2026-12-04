@@ -65,8 +65,8 @@ export function decide(
 /** The AI machine on GPU.ai: the same rule, read through its tunnel address; a stop is a terminate there. */
 async function gpuaiWatchdog(): Promise<WatchdogResult> {
   const result: WatchdogResult = { at: new Date().toISOString(), machines: [] };
-  // Both machines on GPU.ai: the AI machine and the drawing machine (Live Draw), each by the same rule.
-  for (const [kind, label] of [['ai', 'AI machine'], ['canvas', 'Drawing machine']] as const) {
+  // Every machine on GPU.ai: the AI machine, the drawing machine (Live Draw) and the Lab's prompt writer, each by the same rule.
+  for (const [kind, label] of [['ai', 'AI machine'], ['canvas', 'Drawing machine'], ['writer', 'Prompt writer']] as const) {
     const m = await findMachine(kind);
     const state = machineState(m);
     if (!m || state === 'off') {

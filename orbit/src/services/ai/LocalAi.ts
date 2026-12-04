@@ -152,6 +152,8 @@ export interface LabIdea {
   size?: string;
   /** Multiply: the prompt of yours it was built on. */
   from?: string;
+  /** 'own': written by your own prompt writer. */
+  by?: 'own';
 }
 /** What the Lab makes: both (as you make them), only pictures, or only videos. */
 export type LabMix = 'both' | 'pictures' | 'videos';
@@ -160,8 +162,10 @@ export interface MemeLabState {
   kind?: 'multiply';
   enabled: boolean;
   mix?: LabMix;
-  /** The writer (NVIDIA through the site) can be reached. */
+  /** A writer can be reached (your own, or NVIDIA through the site). */
   writerReady?: boolean;
+  /** Your own prompt writer (an uncensored model on its own small GPU): off, starting or ready. Older machines don't say. */
+  writer?: { state: 'off' | 'starting' | 'ready'; model?: string | null; error?: string };
   /** A round of new prompts is being written now. */
   writing?: boolean;
   /** How many of your own Make prompts it writes from. */

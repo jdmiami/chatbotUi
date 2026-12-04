@@ -16,6 +16,7 @@ import { createNsfwCheck } from './nsfwcheck.js';
 import { createCharacters } from './characters.js';
 import { createPromptLab } from './promptlab.js';
 import { createCloudChat } from './cloudchat.js';
+import { createWriterLink } from './writerlink.js';
 import { createSysStats } from './sysstats.js';
 import { createGpuStats } from './gpustats.js';
 import { createSearch } from './search.js';
@@ -412,6 +413,13 @@ async function labChat({ system, user, images, temperature = 0.9 }) {
   // A model that can't see answers from the idea alone.
   return m.vision ? ask(true).catch(() => ask(false)) : ask(false);
 }
+// Your own prompt writer (writer.js): an uncensored model on its own small GPU on GPU.ai, which the site
+// turns on when the Lab runs low and which prewrites the whole line. Only for the AI machine on GPU.ai
+// (it finds the writer through R2 and asks the site to start it); WRITER=off leaves it out.
+const writerLink =
+  announce && !CANVAS && r2 && /^https:\/\//.test(env.SITE_URL || '') && env.WRITER !== 'off'
+    ? createWriterLink({ r2, siteUrl: env.SITE_URL, secret: env.GATEWAY_SECRET, name: env.WRITER_NAME || `${MACHINE_NAME}-writer`, log: console })
+    : null;
 const lab =
   studio && canChat
     ? createPromptLab({
@@ -420,6 +428,7 @@ const lab =
         // Live video or Live draw on screen: a Lab video would stop them, so the Lab waits.
         busy: () => Boolean(liveVideo?.state().running || liveDraw?.busy?.()),
         chat: labChat,
+        writer: writerLink,
         load: async () => (r2 ? r2.getJson(LAB_KEY) : JSON.parse(await fs.readFile(labFile, 'utf8'))),
         save: async (state) => (r2 ? r2.put(LAB_KEY, JSON.stringify(state), 'application/json') : fs.writeFile(labFile, JSON.stringify(state))),
         log: console,

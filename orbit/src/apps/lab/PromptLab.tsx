@@ -113,6 +113,11 @@ export function PromptLab({ ai, machineOn, isActive, onKept }: { ai: LocalAi; ma
           : `Learning from ${count(yours.pictures, 'picture prompt')} and ${count(yours.videos, 'video prompt')} of yours.`}
         {lab.writerReady === false ? ' The writer is not reachable from your machine right now.' : ''}
       </p>
+      {lab.writer && (
+        <p className="ai-muted" data-testid="lab-writer">
+          {writerLine(lab.writer)}
+        </p>
+      )}
       {lab.makers && (
         <p className="ai-muted" data-testid="lab-makers">
           {makersLine(lab)}
@@ -304,6 +309,13 @@ export function PromptLab({ ai, machineOn, isActive, onKept }: { ai: LocalAi; ma
       )}
     </section>
   );
+}
+
+/** Your own prompt writer, in plain words. */
+function writerLine(w: NonNullable<MemeLabState['writer']>): string {
+  if (w.state === 'ready') return 'Your own uncensored writer is on: it writes the whole line ahead in your style, then turns itself off.';
+  if (w.state === 'starting') return "Your own uncensored writer is starting on its own GPU (a few minutes). Until then the site's writer keeps the line going.";
+  return `Your own uncensored writer turns on by itself when the line runs low, and off once it is full.${w.error ? ` Last try: ${w.error}` : ''}`;
 }
 
 /** Which loaded makers it uses now: the ones you used last in Make. */

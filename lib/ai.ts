@@ -4,7 +4,7 @@ import { SignJWT } from 'jose';
 import { runpod, type PodStatus } from './runpod';
 import { autoOffMinutes } from './autoOff';
 import { r2Config } from './r2';
-import { createMachine, findMachine, machineAddress, machinePicks, terminateMachine } from './gpuaiMachine';
+import { createMachine, findMachine, machineAddress, machinePicks, stopWriter, terminateMachine } from './gpuaiMachine';
 import { STANDARD_GPUS, TURBO_GPUS, liveMakersFor, machineState, type GpuaiInstance, type MachineKind } from './gpuaiShared';
 import { activeOf, alreadyOnMessage, defaultProviderOf, otherOn, providerLabel, providersOf, type AiProvider, type AiProviderInfo } from './aiProviders';
 
@@ -541,6 +541,8 @@ export async function stopAi(): Promise<void> {
     } catch (err) {
       errors.push(err as Error);
     }
+    // The Lab's prompt writer only writes for the AI machine: it goes off with it.
+    await stopWriter().catch((err) => errors.push(err as Error));
   }
   if (runpodKey && (aiProvider() === 'runpod' || aiProviders().includes('runpod'))) {
     try {

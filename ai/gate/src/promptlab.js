@@ -1,8 +1,12 @@
-// The Lab: a prompt multiplier. It reads the prompts you wrote in Make (pictures and videos), has the
-// site's writer (NVIDIA's open-weight models) write new prompts in exactly your style, and makes them
-// on this machine one after another with the same maker, size and look you used. Not remakes of what
-// you already have: new scenes that read as if you wrote them.
+// The Lab: a prompt multiplier. It reads the prompts you wrote in Make (pictures and videos), has a
+// writer write new prompts in exactly your style, and makes them on this machine one after another with
+// the same maker, size and look you used. Not remakes of what you already have: new scenes that read as
+// if you wrote them.
 //
+//   - The writer is your own: an uncensored model on its own small GPU (writer.js), turned on when the
+//     line runs low. It prewrites the whole line at once (QUEUE_MAX), from many more of your prompts.
+//     While it is starting, the site's writer (NVIDIA's open-weight models) keeps the line from running dry.
+
 //   - Your jobs always come first: Lab work is background work and makes way the moment you ask for
 //     something (studio.js), then carries on.
 //   - The Lab never keeps the machine on: the hour without use still turns it off.
@@ -17,6 +21,15 @@ export const BATCH = 6;
 export const EXAMPLES = 12;
 /** When fewer than this many are waiting, the next round is written: the line never runs dry. */
 const LOW_WATER = 3;
+/** The most prompts waiting in line: your own writer fills it all the way. */
+export const QUEUE_MAX = 60;
+/** Below this many waiting, your own writer is turned on to fill the line again. */
+export const REFILL = 30;
+/** Your own writer: more prompts a round, and many more of yours to learn from (it has the room). */
+export const WRITER_BATCH = 10;
+export const WRITER_EXAMPLES = 40;
+/** The most rounds one prewrite runs (QUEUE_MAX / WRITER_BATCH, and a few that came back short). */
+const MAX_ROUNDS = 10;
 /** With fewer video prompts of yours than this, your picture prompts teach the writer your style too. */
 const FEW = 4;
 const MAKER_KIND = { picture: 'image', clip: 'video' };
@@ -73,7 +86,8 @@ export const promptOk = (p) => !blockedPrompt(p) && !mentionsMinor(p);
 
 /**
  *   studio        studio.js: items, makers, state, createJob, job, cancel, labItems, promote, remove, hasUserWork
- *   chat          async ({ system, user, temperature }) => text: the writer (NVIDIA through the site)
+ *   chat          async ({ system, user, temperature }) => text: the site's writer (NVIDIA), the fallback
+ *   writer        optional writerlink.js: your own writer machine (ready, chat, wake, status)
  *   movies        optional: its ownerBusy() also counts as you being busy
  *   busy          optional () => boolean: something else of yours on the graphics card (live video, Live draw)
  *   load / save   the Lab's saved state (R2 or a file)
@@ -112,7 +126,7 @@ export function createPromptLab(o) {
           mix: s.mixChosen && MIXES.includes(s.mix) ? s.mix : 'videos',
           mixChosen: Boolean(s.mixChosen),
           // Only this Lab's own prompts (the old Lab's movie ideas are dropped).
-          queue: Array.isArray(s.queue) ? s.queue.filter((q) => q?.prompt && (q.kind === 'picture' || q.kind === 'clip')) : [],
+          queue: Array.isArray(s.queue) ? s.queue.filter((q) => q?.prompt && (q.kind === 'picture' || q.kind === 'clip')).slice(0, QUEUE_MAX) : [],
           records: Array.isArray(s.records) ? s.records.filter((r) => r?.id && r.prompt).map((r) => ({ ...r, prompt: String(r.prompt) })) : [],
           making: null,
         };
@@ -180,8 +194,12 @@ export function createPromptLab(o) {
    * One writing round: `count` new prompts in your style. `focus`: one prompt of yours to build them
    * all on (Multiply). New ones go to the back of the line, or the front with `first`.
    */
-  async function write({ kind, focus = '', count = BATCH, first = false } = {}) {
-    if (!o.chat) throw Object.assign(new Error('The prompt writer is not set up on this machine (the site address is missing).'), { status: 503 });
+  async function write({ kind, focus = '', count, first = false, own } = {}) {
+    // Your own writer when it is up; else the site's.
+    own ??= o.writer ? await o.writer.ready().catch(() => false) : false;
+    const chat = own ? (args) => o.writer.chat({ ...args, json: true }) : o.chat;
+    if (!chat) throw Object.assign(new Error('The prompt writer is not set up on this machine (the site address is missing).'), { status: 503 });
+    count ??= own ? WRITER_BATCH : BATCH;
     await refreshSources();
     kind ||= nextKind();
     if (!kind || !wordMakers(kind).length) throw noMaker(kind ? (kind === 'clip' ? 'videos' : 'pictures') : saved.mix);
@@ -190,30 +208,42 @@ export function createPromptLab(o) {
     let like = sources.filter((s) => s.kind === kind);
     if (kind === 'clip' && like.length < FEW) like = like.concat(sources.filter((s) => s.kind === 'picture'));
     if (!like.length && !focus) throw Object.assign(new Error('Make a few pictures or videos in Make first: the Lab writes in the style of your own prompts.'), { status: 409 });
-    const examples = (like.length ? like : [{ prompt: focus }]).slice(0, EXAMPLES).map((s) => s.prompt);
-    const avoid = [...saved.queue, ...saved.records.slice(-12)].map((q) => q.prompt.slice(0, 90)).slice(-16);
-    const text = await o.chat({ ...writerMessages({ kind, examples, count, avoid, focus }), temperature: 1 });
+    const examples = (like.length ? like : [{ prompt: focus }]).slice(0, own ? WRITER_EXAMPLES : EXAMPLES).map((s) => s.prompt);
+    const avoid = [...saved.queue, ...saved.records.slice(-12)].map((q) => q.prompt.slice(0, 90)).slice(own ? -40 : -16);
+    const text = await chat({ ...writerMessages({ kind, examples, count, avoid, focus }), temperature: 1 });
     const seen = new Set([...examples, ...saved.queue.map((q) => q.prompt)].map((p) => p.toLowerCase()));
     const fresh = [];
     for (const p of parsePrompts(text)) {
       if (seen.has(p.toLowerCase()) || !promptOk(p)) continue;
       seen.add(p.toLowerCase());
       // The maker is picked when it is made: the one you used last by then.
-      fresh.push({ id: id(), prompt: p, kind, writtenAt: new Date(now()).toISOString(), ...(focus ? { from: focus.slice(0, 200) } : {}) });
+      fresh.push({ id: id(), prompt: p, kind, writtenAt: new Date(now()).toISOString(), ...(own ? { by: 'own' } : {}), ...(focus ? { from: focus.slice(0, 200) } : {}) });
       if (fresh.length >= count) break;
     }
     if (!fresh.length) throw Object.assign(new Error('The writer gave nothing new this time. Try again.'), { status: 502 });
     if (first) saved.queue.unshift(...fresh);
     else saved.queue.push(...fresh);
-    saved.queue = saved.queue.slice(0, 60);
+    saved.queue = saved.queue.slice(0, QUEUE_MAX);
     await persist();
     return fresh.length;
   }
 
-  /** A round in the background: one at a time, and its error shown on the Lab. */
-  function writeSoon(opts) {
+  /** Your own writer fills the line: rounds one after another until it is full (or a round gives nothing). */
+  async function prewrite() {
+    let total = 0;
+    for (let round = 0; round < MAX_ROUNDS && saved.enabled && saved.queue.length < QUEUE_MAX; round++) {
+      const kind = nextKind();
+      if (!kind) break;
+      const n = await write({ kind, own: true, count: Math.min(WRITER_BATCH, QUEUE_MAX - saved.queue.length) });
+      total += n;
+    }
+    return total;
+  }
+
+  /** A round in the background (or a whole prewrite): one at a time, and its error shown on the Lab. */
+  function writeSoon(opts, run = write) {
     if (writing) return writing;
-    writing = write(opts)
+    writing = run(opts)
       .then((n) => {
         lastError = null;
         return n;
@@ -266,18 +296,24 @@ export function createPromptLab(o) {
   async function step() {
     try {
       await ensureLoaded();
-      if (current) {
-        await check();
-        if (current) return;
-      }
+      if (current) await check();
       if (!saved.enabled) return;
       await refreshSources();
-      // Writing needs no graphics card: the next round is written even while you work (waited for
-      // only when there is nothing else to make).
-      if (forMix(saved.queue, saved.mix).length < LOW_WATER && !writing && o.chat && nextKind()) {
-        const round = writeSoon();
-        if (!forMix(saved.queue, saved.mix).length) await round;
+      // Writing needs no graphics card: the next round is written even while you work or a Lab video
+      // is being made (waited for only when there is nothing else to make).
+      const waiting = forMix(saved.queue, saved.mix).length;
+      const own = o.writer ? await o.writer.ready().catch(() => false) : false;
+      // Running low and your writer is off: turn it on (it takes a few minutes; asked once every few).
+      if (o.writer && !own && waiting < REFILL && nextKind()) void o.writer.wake().catch(() => {});
+      if (!writing && nextKind()) {
+        let round = null;
+        // Your writer is up: it prewrites the whole line (again once a round's worth has been made).
+        if (own && saved.queue.length <= QUEUE_MAX - WRITER_BATCH) round = writeSoon(undefined, prewrite);
+        // Else the site's writer, only so the line never runs dry.
+        else if (!own && waiting < LOW_WATER && o.chat) round = writeSoon();
+        if (round && !waiting && !current) await round;
       }
+      if (current) return;
       if (ownerBusy() || madeLastHour() >= maxPerHour) return;
       // ComfyUI is up and a maker for that kind is all here (not only the built-in one: the AI machine
       // on GPU.ai never brings that down).
@@ -329,7 +365,9 @@ export function createPromptLab(o) {
         kind: 'multiply',
         enabled: saved.enabled,
         mix: saved.mix,
-        writerReady: Boolean(o.chat),
+        writerReady: Boolean(o.chat || o.writer),
+        // Your own writer machine: off, starting or ready (and its model).
+        ...(o.writer ? { writer: o.writer.status() } : {}),
         writing: Boolean(writing),
         yours: { pictures: sources.filter((s) => s.kind === 'picture').length, videos: sources.filter((s) => s.kind === 'clip').length },
         // The makers it uses now: the ones you used last (loaded), for pictures and for videos.
@@ -338,7 +376,7 @@ export function createPromptLab(o) {
           return [k, m ? { id: m.id, name: m.name || m.id } : null];
         })),
         making: current ? { prompt: current.idea.prompt, kind: current.idea.kind, maker: current.idea.maker, makerName: makerList.find((m) => m.id === current.idea.maker)?.name, job: studio.job(current.jobId) } : null,
-        queue: saved.queue.map(({ id: qid, prompt, kind, from }) => ({ id: qid, prompt, kind, maker: makerFor(kind)?.id ?? null, ...(from ? { from } : {}) })),
+        queue: saved.queue.map(({ id: qid, prompt, kind, from, by }) => ({ id: qid, prompt, kind, maker: makerFor(kind)?.id ?? null, ...(from ? { from } : {}), ...(by ? { by } : {}) })),
         madeLastHour: madeLastHour(),
         maxPerHour,
         lastError,
