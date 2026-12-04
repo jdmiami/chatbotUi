@@ -306,6 +306,11 @@ export function createStudio(o) {
   // under `firstKey` (the site writes them; lib/gpuaiMachine.ts).
   const onDemand = Boolean(o.onDemand);
   const firstKey = o.firstKey || null;
+  // On demand: makers loaded at every start without being picked (H3 Max beta6, so the Lab has a video
+  // maker), when the site's note in R2 names nothing.
+  const startMakers = Array.isArray(o.startMakers) ? o.startMakers.map(String) : [];
+  // Ids already read from the site's note: one you then take out of the line is not put back.
+  const firstSeen = new Set();
   const modelKey = (file) => `models/${file.dir}/${file.name}`;
   const ffmpeg = o.ffmpeg || runFfmpeg;
   const probe = o.probe || probeMedia;
@@ -2765,6 +2770,8 @@ export function createStudio(o) {
     const ids = Array.isArray(note?.ids) ? note.ids.map(String) : [];
     let added = false;
     for (const id of ids) {
+      if (firstSeen.has(id)) continue;
+      firstSeen.add(id);
       const m = makerById(id);
       if (m && pickable(m) && !picked.includes(id)) {
         addToLine(m);
@@ -2773,6 +2780,23 @@ export function createStudio(o) {
     }
     if (added) {
       logDownload('picked', `Loading what you picked first: ${picked.map((id) => makerById(id)?.name || id).join(', ')}`);
+      await savePicked();
+    }
+    return added;
+  }
+
+  /** On demand, when nothing is picked: the makers every start loads (H3 Max beta6). */
+  async function loadStartMakers() {
+    let added = false;
+    for (const id of startMakers) {
+      const m = makerById(id);
+      if (m && pickable(m) && !picked.includes(id)) {
+        addToLine(m);
+        added = true;
+      }
+    }
+    if (added) {
+      logDownload('picked', `Loading at start: ${startMakers.map((id) => makerById(id)?.name || id).join(', ')}`);
       await savePicked();
     }
     return added;
@@ -2787,6 +2811,12 @@ export function createStudio(o) {
         await fsp.writeFile(wantedPath, JSON.stringify({ wanted: [...wanted] })).catch(() => {});
       }
       if (onDemand && !picked.length) await readFirstPicks();
+      else if (onDemand && firstKey) {
+        // The gate restarted with its line kept: what the note named was read before it restarted.
+        const note = await r2.getJson(firstKey).catch(() => null);
+        for (const id of Array.isArray(note?.ids) ? note.ids : []) firstSeen.add(String(id));
+      }
+      if (onDemand && !picked.length && startMakers.length) await loadStartMakers();
       const t = await r2.getJson(`state/${path.basename(timingsPath)}`);
       if (t && typeof t === 'object') timings = { ...t, ...timings };
     } catch (err) {
@@ -2814,11 +2844,12 @@ export function createStudio(o) {
         if (!helper || r2) await downloadAll();
       })();
       // On demand: a pick made in Orbit just as the machine came up may reach R2 after the first read.
-      // Looked for again every 15 s for the first 20 minutes, until something is picked.
+      // Looked for again every 15 s for the first 20 minutes (H3 Max beta6 is in line from the start,
+      // so this goes on after something is picked; only ids not read before are added).
       if (onDemand && firstKey && r2) {
         const until = Date.now() + 20 * 60_000;
         const again = setInterval(() => {
-          if (picked.length || Date.now() > until) return clearInterval(again);
+          if (Date.now() > until) return clearInterval(again);
           void readFirstPicks().then((added) => added && downloadAll(), () => {});
         }, o.firstPollMs ?? 15_000);
         again.unref?.();

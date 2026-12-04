@@ -132,6 +132,8 @@ const studio = env.STUDIO_DIR
       // list at start). The drawing machine loads its engines at start: Live Draw needs them all.
       onDemand: Boolean(announce) && !CANVAS && env.LOAD_ON_PICK !== '0',
       firstKey: announce && !CANVAS ? 'state/makers-gpuai-first.json' : undefined,
+      // Loaded at every start even with nothing picked: H3 Max beta6, so the Lab makes videos at once.
+      startMakers: announce && !CANVAS ? (env.START_MAKERS ?? 'h3-beta6').split(',').map((s) => s.trim()).filter(Boolean) : [],
       inUseElsewhere: (id) => movies?.usedElsewhere(id),
       // A video needs the whole graphics card: Live draw lets go of it first.
       makeWayForVideo: async () => {
@@ -562,6 +564,9 @@ webuiBackup?.start();
 
 if (studio) studio.start();
 void characters?.start().catch((err) => console.warn(`[gate] characters: ${err.message}`));
+// The AI machine on GPU.ai: the Lab is on every time the machine turns on, and makes videos as soon as
+// a video maker is in (turning it off lasts until the machine is off).
+if (lab && announce && !CANVAS) void lab.configure({ enabled: true }).catch((err) => console.warn(`[lab] ${err.message}`));
 lab?.start();
 if (studio && !NO_CHAT) {
   // Put the Image/Video maker models in the playground once Open WebUI is up.

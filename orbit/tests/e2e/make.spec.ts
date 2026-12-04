@@ -270,7 +270,7 @@ test('Make on GPU.ai: while the machine starts, tap what loads first; the order 
   await page.route(/\/api\/make(\?.*)?$/, (r) => r.fulfill({ json: { configured: false } }));
   await openOrbit(page);
   const win = await openMakeApp(page);
-  await expect(win.getByText('Nothing loads until you pick')).toBeVisible();
+  await expect(win.getByText('H3 Max beta6 loads at start')).toBeVisible();
   // Folded at first: the makers menu sets the order too, and the whole list would fill a phone.
   await expect(win.getByRole('group', { name: 'Pick what loads first' })).toHaveCount(0);
   await win.getByRole('button', { name: 'All makers' }).click();

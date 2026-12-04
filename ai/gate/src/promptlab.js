@@ -279,8 +279,11 @@ export function createPromptLab(o) {
         if (!forMix(saved.queue, saved.mix).length) await round;
       }
       if (ownerBusy() || madeLastHour() >= maxPerHour) return;
+      // ComfyUI is up and a maker for that kind is all here (not only the built-in one: the AI machine
+      // on GPU.ai never brings that down).
       const st = await studio.state().catch(() => null);
-      const i = saved.queue.findIndex((q) => st?.[MAKER_KIND[q.kind]]?.ready && forMix([q], saved.mix).length && makerFor(q.kind));
+      const up = Boolean(st?.running);
+      const i = saved.queue.findIndex((q) => (up || st?.[MAKER_KIND[q.kind]]?.ready) && forMix([q], saved.mix).length && makerFor(q.kind));
       if (i < 0) {
         if (!nextKind()) lastError = noMaker(saved.mix).message;
         return;

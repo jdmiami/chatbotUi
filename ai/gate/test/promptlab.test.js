@@ -267,3 +267,23 @@ test('the Lab waits while live video (or Live draw) is on screen, then carries o
   await lab.tick();
   assert.equal(studio.created.length, 1);
 });
+
+test('on the AI machine on GPU.ai the Lab makes videos with H3 Max beta6 once it is in, without the built-in video maker', async () => {
+  const studio = fakeStudio();
+  // Only H3 Max beta6 is loaded there: the built-in video maker's files never come down, ComfyUI is up.
+  studio.makers = async () => [{ id: 'h3-beta6', kind: 'video', name: 'H3 Max beta6', installed: true }, { id: 'qwen', kind: 'image', installed: false }];
+  studio.state = async () => ({ running: true, image: { ready: false }, video: { ready: false } });
+  const lab = createPromptLab({ studio, chat: writer([]), log: quiet });
+  await lab.tick();
+  assert.equal(studio.created.length, 1, 'a video started');
+  assert.equal(studio.created[0].maker, 'h3-beta6');
+  assert.equal(studio.created[0].seconds, 5);
+
+  // ComfyUI not up yet: nothing starts.
+  const down = fakeStudio();
+  down.makers = studio.makers;
+  down.state = async () => ({ running: false, image: { ready: false }, video: { ready: false } });
+  const waiting = createPromptLab({ studio: down, chat: writer([]), log: quiet });
+  await waiting.tick();
+  assert.equal(down.created.length, 0);
+});
