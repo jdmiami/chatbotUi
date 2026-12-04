@@ -1,8 +1,8 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { GPUAI_API } from './gpuai';
-import { AUTO_TERMINATE_HOURS, allPrices, DISK_FOR, FIRST_KEY, GPU_INFO, LIBRARY_KEY, NOTE_KEYS, ONLY_MAKERS, START_MAKERS, cleanPicks, firstWithStart, gpuOptions, libraryOf, type MachineKind, STANDARD_GPUS, TURBO_GPUS, liveAddress, machineState, movedPrice, nextGpu, PRICE_SLACK, nextGpuAfterFailedOperation, pickMachine, pickOffering, type GpuChoice, type GpuaiInstance, type MachineNote, type Offering, type PricePage } from './gpuaiShared';
-import { imageBuilt, imageFor } from './serverlessShared';
+import { AUTO_TERMINATE_HOURS, WRITER_AUTO_TERMINATE_HOURS, WRITER_MODEL, writerChoices, allPrices, DISK_FOR, FIRST_KEY, GPU_INFO, LIBRARY_KEY, NOTE_KEYS, ONLY_MAKERS, START_MAKERS, cleanPicks, firstWithStart, gpuOptions, libraryOf, type MachineKind, STANDARD_GPUS, TURBO_GPUS, liveAddress, machineState, movedPrice, nextGpu, PRICE_SLACK, nextGpuAfterFailedOperation, pickMachine, pickOffering, type GpuChoice, type GpuaiInstance, type MachineNote, type Offering, type PricePage } from './gpuaiShared';
+import { WORKER_IMAGE, imageBuilt, imageFor } from './serverlessShared';
 import { createR2, r2Config } from './r2';
 import { autoOffMinutes } from './autoOff';
 
@@ -20,8 +20,9 @@ import { autoOffMinutes } from './autoOff';
  */
 
 export const MACHINE_KEY = NOTE_KEYS.ai;
-/** The AI machine is `orbit-ai`; the drawing machine (Live Draw) is `orbit-ai-canvas`. */
-const name = (kind: MachineKind = 'ai') => `${process.env.AI_POD_NAME || 'orbit-ai'}${kind === 'canvas' ? '-canvas' : ''}`;
+/** The AI machine is `orbit-ai`; the drawing machine (Live Draw) is `orbit-ai-canvas`; the Lab's prompt writer `orbit-ai-writer`. */
+const name = (kind: MachineKind = 'ai') => `${process.env.AI_POD_NAME || 'orbit-ai'}${kind === 'ai' ? '' : `-${kind}`}`;
+const WHAT: Record<MachineKind, string> = { ai: 'the AI machine', canvas: 'the drawing machine', writer: 'the prompt writer' };
 
 export async function gpuai(path: string, init: RequestInit = {}) {
   const key = process.env.GPUAI_API_KEY;
@@ -81,10 +82,11 @@ export async function setFirstPicks(ids: unknown): Promise<string[]> {
   return first;
 }
 
-/** The worker image this deployment built (lib/serverlessMake.ts), else the newest. */
-async function machineImage() {
-  if (process.env.AI_WORKER_IMAGE) return process.env.AI_WORKER_IMAGE;
+/** The worker image this deployment built (lib/serverlessMake.ts), else the newest. The writer's has writer- tags in the same package. */
+async function machineImage(kind: MachineKind = 'ai') {
   const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (kind === 'writer') return `${WORKER_IMAGE}:writer-${sha && (await imageBuilt(`writer-${sha}`)) ? sha : 'main'}`;
+  if (process.env.AI_WORKER_IMAGE) return process.env.AI_WORKER_IMAGE;
   return imageFor(sha, sha ? await imageBuilt(sha) : false);
 }
 
@@ -92,6 +94,17 @@ async function machineImage() {
 function machineEnv(kind: MachineKind = 'ai'): Record<string, string> {
   const r2 = r2Config();
   const site = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '';
+  // The prompt writer: its model, where to say it is (R2) and whom to ask to turn it off (the site). Nothing else.
+  if (kind === 'writer') {
+    return {
+      GATEWAY_SECRET: process.env.LINUX_GATEWAY_SECRET || '',
+      SITE_URL: site,
+      MACHINE_NAME: name(kind),
+      WRITER_MODEL: process.env.WRITER_MODEL || WRITER_MODEL,
+      ...(r2 ? { R2_ACCOUNT_ID: r2.accountId, R2_ACCESS_KEY_ID: r2.accessKeyId, R2_SECRET_ACCESS_KEY: r2.secretAccessKey, R2_BUCKET: r2.bucket } : {}),
+      ...(process.env.HF_TOKEN ? { HF_TOKEN: process.env.HF_TOKEN } : {}),
+    };
+  }
   return {
     GATEWAY_SECRET: process.env.LINUX_GATEWAY_SECRET || '',
     SITE_URL: site,
@@ -148,16 +161,16 @@ export async function createMachine(
   tier: 'standard' | 'turbo' = 'standard',
   { kind = 'ai', gpu: only }: { kind?: MachineKind; gpu?: string | null } = {},
 ): Promise<{ id: string | null; gpu: GpuChoice; pricePerHour: number }> {
-  const image = await machineImage();
+  const image = await machineImage(kind);
   const env = machineEnv(kind);
-  const what = kind === 'canvas' ? 'the drawing machine' : 'the AI machine';
+  const what = WHAT[kind];
   if (!env.R2_ACCOUNT_ID) throw new Error(`The site needs the R2 keys (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) to start ${what}.`);
   const prices = await priceList();
   // A new machine starts with H3 Max beta6 picked (the Lab makes videos with it as soon as it is in):
   // picks from an earlier start don't carry over.
   if (kind === 'ai') await createR2(r2Config()!).putJson(FIRST_KEY, { ids: START_MAKERS, at: new Date().toISOString() }).catch(() => {});
   // The GPU you chose (only that one), else the speed's list, cheapest first.
-  const choices: GpuChoice[] = only ? [{ gpu: only, gpuName: GPU_INFO[only]?.name ?? only, pricePerHour: 0 }] : kind === 'canvas' ? CANVAS_GPUS : gpusFor(tier);
+  const choices: GpuChoice[] = only ? [{ gpu: only, gpuName: GPU_INFO[only]?.name ?? only, pricePerHour: 0 }] : kind === 'canvas' ? CANVAS_GPUS : kind === 'writer' ? writerChoices(prices) : gpusFor(tier);
   let lastWhy = '';
   const started = Date.now();
   for (const gpu of choices) {
@@ -182,12 +195,12 @@ export async function createMachine(
             tier: 'on_demand',
             offering_id: pick.offering.offering_id,
             image,
-            cmd: ['bash', '/opt/serverless/machine.sh'],
+            cmd: ['bash', kind === 'writer' ? '/opt/writer/writer.sh' : '/opt/serverless/machine.sh'],
             env,
             // The gate on :8080, also at GPU.ai's own app address (a login page in front: a fallback for a person).
             ports: [{ port: 8080, protocol: 'http', primary: true }],
             ...(pick.diskGb ? { disk_gb: pick.diskGb } : {}),
-            auto_terminate_hours: AUTO_TERMINATE_HOURS,
+            auto_terminate_hours: kind === 'writer' ? WRITER_AUTO_TERMINATE_HOURS : AUTO_TERMINATE_HOURS,
             // Refused, not charged more, if the price moved since the list was read.
             viewed_price_per_hour: viewed,
             max_price_per_hour: Math.round((viewed + 0.05) * 100) / 100,
@@ -212,7 +225,7 @@ export async function createMachine(
       lastWhy = (e.body ?? '').slice(0, 160);
     }
   }
-  throw new Error(`No ${kind === 'canvas' ? 'drawing machine' : tier === 'turbo' ? 'Turbo' : 'Standard'} GPU is free on GPU.ai right now (${choices.map((g) => g.gpuName).join(', ')}). Try again in a few minutes, or pick another GPU.${lastWhy ? ` (${lastWhy})` : ''}`);
+  throw new Error(`No ${kind === 'canvas' ? 'drawing machine' : kind === 'writer' ? 'prompt writer' : tier === 'turbo' ? 'Turbo' : 'Standard'} GPU is free on GPU.ai right now (${choices.map((g) => g.gpuName).join(', ')}). Try again in a few minutes, or pick another GPU.${lastWhy ? ` (${lastWhy})` : ''}`);
 }
 
 export async function terminateMachine(id: string): Promise<void> {
@@ -238,4 +251,23 @@ export async function machineView(kind: MachineKind = 'ai'): Promise<{ instance:
   const state = machineState(instance);
   const url = instance && state === 'running' ? await machineAddress(instance, kind) : null;
   return { instance, state, url };
+}
+
+/**
+ * Turn the Lab's prompt writer on (the AI machine asks when its line of prompts runs low). Nothing
+ * happens when it is already on or starting. The cheapest free GPU it fits on, a few cents an hour.
+ */
+export async function startWriter(): Promise<{ started: boolean; state: ReturnType<typeof machineState>; gpu?: string; pricePerHour?: number }> {
+  const m = await findMachine('writer');
+  const state = machineState(m);
+  if (m && state !== 'off') return { started: false, state };
+  const r = await createMachine('standard', { kind: 'writer' });
+  return { started: true, state: 'starting', gpu: r.gpu.gpuName, pricePerHour: r.pricePerHour };
+}
+
+/** Turn the prompt writer off (with the AI machine, or when it asks). */
+export async function stopWriter(): Promise<boolean> {
+  const m = await findMachine('writer');
+  if (m) await terminateMachine(m.id);
+  return Boolean(m);
 }

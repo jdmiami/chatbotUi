@@ -201,12 +201,30 @@ export const nextGpu = (status: number, body: string) =>
 /** An operation GPU.ai failed at once for a reason another machine may not have: try the next GPU. */
 export const nextGpuAfterFailedOperation = (detail: string) => /disk|capacity|unavailable|offering|cannot be configured|no longer|sold out|price/i.test(detail);
 
-/** The two machines on GPU.ai: the AI machine (Make, Gallery, the store) and the drawing machine (Live Draw). */
-export type MachineKind = 'ai' | 'canvas';
+/**
+ * The machines on GPU.ai: the AI machine (Make, Gallery, the store), the drawing machine (Live Draw) and
+ * the Lab's prompt writer (an uncensored chat model on its own small GPU, started when the Lab needs prompts).
+ */
+export type MachineKind = 'ai' | 'canvas' | 'writer';
 /** Where each machine publishes its tunnel address in R2 (ai/gate/src/announce.js). */
-export const NOTE_KEYS: Record<MachineKind, string> = { ai: 'state/ai-machine.json', canvas: 'state/canvas-machine.json' };
-/** Room each machine needs on its disk: the drawing machine also unpacks three Python environments. */
-export const DISK_FOR: Record<MachineKind, number> = { ai: DISK_GB, canvas: 200 };
+export const NOTE_KEYS: Record<MachineKind, string> = { ai: 'state/ai-machine.json', canvas: 'state/canvas-machine.json', writer: 'state/writer-machine.json' };
+/** Room each machine needs on its disk: the drawing machine also unpacks three Python environments; the writer holds one 17 GB model. */
+export const DISK_FOR: Record<MachineKind, number> = { ai: DISK_GB, canvas: 200, writer: 60 };
+
+/** The Lab's prompt writer: an uncensored ("heretic") Gemma 4 26B, 4 billion active at a time (fast), 17 GB. */
+export const WRITER_MODEL = 'llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF:Q4_K_M';
+/** GPU.ai ends the writer after this many hours whatever happens (it turns itself off after 10 idle minutes). */
+export const WRITER_AUTO_TERMINATE_HOURS = 4;
+/** GPUs the writer fits on whole (24 GB and up), NVIDIA on x86 only. */
+export const WRITER_GPUS = ['rtx_3090', 'rtx_4090', 'rtx_a5000', 'l4', 'rtx_pro_4000', 'rtx_5090', 'rtx_5000_ada', 'rtx_pro_4500', 'a40', 'rtx_a6000', 'rtx_pro_5000', 'rtx_6000_ada', 'l40', 'l40s'];
+
+/** The GPUs to try for the writer: the ones free now, cheapest machine first (GPU.ai's live prices). */
+export function writerChoices(list: Offering[]): GpuChoice[] {
+  return WRITER_GPUS.map((gpu) => ({ gpu, pick: pickOffering(list, gpu, DISK_FOR.writer) }))
+    .filter((c): c is { gpu: string; pick: NonNullable<ReturnType<typeof pickOffering>> } => Boolean(c.pick))
+    .sort((a, b) => a.pick.pricePerHour - b.pick.pricePerHour)
+    .map(({ gpu, pick }) => ({ gpu, gpuName: GPU_INFO[gpu]?.name ?? gpu, pricePerHour: pick.pricePerHour }));
+}
 
 /**
  * What Orbit shows about each GPU: its name, memory and a rough speed (the RTX A6000 = 1). GPU.ai's
@@ -304,6 +322,9 @@ export function gpuOptions(list: Offering[], kind: MachineKind): { options: GpuO
             : fits === 'some'
               ? 'Pictures; big video makers may not fit'
               : 'Too small for your makers';
+    } else if (kind === 'writer') {
+      fits = mem == null ? 'some' : mem >= 24 ? 'yes' : 'no';
+      note = fits === 'no' ? 'Too small for the prompt writer' : 'The prompt writer, fast';
     } else {
       fits = mem == null ? 'some' : mem >= 80 && (speed ?? 0) >= 3 ? 'yes' : mem >= 48 ? 'some' : 'no';
       note = fits === 'yes' ? 'Live drawing and Bring to life' : fits === 'some' ? 'Live drawing; Bring to life runs slow' : 'Too small for Live Draw';

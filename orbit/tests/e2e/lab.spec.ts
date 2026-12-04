@@ -104,3 +104,16 @@ test('with nothing made in Make yet, the Lab says what to do first', async ({ pa
   await expect(ui.getByTestId('lab-yours')).toContainText('Make a few pictures or videos in Make first');
   await expect(ui.getByRole('button', { name: 'Write new ones' })).toBeDisabled();
 });
+
+test('the Lab says when your own uncensored writer is starting or on', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockAi(page, 'on');
+  let writer = { state: 'starting', model: null as string | null };
+  await page.route('**/fake-ai/_orbit/studio/lab**', (route) => route.fulfill({ json: { ...base(), writer } }));
+  await page.route('**/fake-ai/_orbit/studio/file/**', (route) => route.fulfill({ status: 200, headers: { 'content-type': 'image/png' }, body: '' }));
+  const lab = await openLab(page);
+  await expect(lab.getByTestId('lab-writer')).toHaveText("Your own uncensored writer is starting on its own GPU (a few minutes). Until then the site's writer keeps the line going.");
+  await expectNoHorizontalOverflow(page);
+  writer = { state: 'ready', model: 'heretic' };
+  await expect(lab.getByTestId('lab-writer')).toHaveText('Your own uncensored writer is on: it writes the whole line ahead in your style, then turns itself off.', { timeout: 20_000 });
+});

@@ -2,7 +2,7 @@
 // this machine makes them in the background, with the maker, size and look you used.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPromptLab, parsePrompts, writerMessages } from '../src/promptlab.js';
+import { QUEUE_MAX, createPromptLab, parsePrompts, writerMessages } from '../src/promptlab.js';
 import { forMix, remixSources, sizeOf } from '../src/remix.js';
 import { createGate } from '../src/gate.js';
 import { signJwt } from '../src/jwt.js';
@@ -286,4 +286,51 @@ test('on the AI machine on GPU.ai the Lab makes videos with H3 Max beta6 once it
   const waiting = createPromptLab({ studio: down, chat: writer([]), log: quiet });
   await waiting.tick();
   assert.equal(down.created.length, 0);
+});
+
+test('your own writer: turned on when the line runs low, then it prewrites the whole line from more of your prompts', async () => {
+  const studio = fakeStudio();
+  const cloud = [];
+  const own = [];
+  let up = false;
+  let woke = 0;
+  let n = 0;
+  const link = {
+    async ready() { return up; },
+    async wake() { woke++; return true; },
+    status() { return { state: up ? 'ready' : woke ? 'starting' : 'off', model: 'heretic' }; },
+    async chat(m) {
+      own.push(m);
+      const count = Number(/Write (\d+) new prompts/.exec(m.user)[1]);
+      return JSON.stringify({ prompts: Array.from({ length: count }, () => `A lone astronaut, scene ${++n}, walks through neon rain, anamorphic, teal and orange`) });
+    },
+  };
+  const lab = createPromptLab({ studio, chat: writer(cloud), writer: link, log: quiet });
+
+  // Off: it is asked to come on, and the site's writer keeps the line from running dry meanwhile.
+  await lab.tick();
+  assert.equal(woke, 1, 'asked to turn on');
+  assert.equal(cloud.length, 1, "the site's writer filled in");
+  assert.equal(own.length, 0);
+  assert.equal(studio.created.length, 1, 'a video started at once');
+  let st = await lab.state();
+  assert.deepEqual(st.writer, { state: 'starting', model: 'heretic' });
+
+  // Up: it fills the whole line, ten at a time, asking for JSON.
+  up = true;
+  await lab.tick();
+  for (let i = 0; i < 100 && (await lab.state()).writing; i++) await new Promise((r) => setTimeout(r, 5));
+  st = await lab.state();
+  assert.equal(st.queue.length, QUEUE_MAX, 'the line is full');
+  assert.equal(st.queue.filter((q) => q.by === 'own').length, QUEUE_MAX - 2, 'all new ones by your writer');
+  assert.ok(own.length >= 5 && own.every((m) => m.json === true), 'rounds of JSON');
+  assert.match(own[0].user, /Write 10 new prompts/);
+  assert.match(own[0].user, /Slow dolly through a foggy forest/, 'your own prompts teach it');
+  assert.equal(woke, 1, 'not asked again while it is up');
+  assert.equal(cloud.length, 1, "the site's writer is not used while yours is up");
+
+  // Full: nothing more is written until a round's worth has been made.
+  const rounds = own.length;
+  await lab.tick();
+  assert.equal(own.length, rounds);
 });

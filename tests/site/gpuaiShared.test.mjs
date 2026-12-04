@@ -2,7 +2,7 @@
 // when the address it published is the one to use. Run with: npm run test:site.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO_TERMINATE_HOURS, DISK_GB, allPrices, gpuOptions, MAX_PRICE_PAGES, ONLY_MAKERS, START_MAKERS, cleanPicks, firstWithStart, libraryOf, STANDARD_GPUS, TURBO_GPUS, isLive, liveAddress, machineState, nextGpu, movedPrice, nextGpuAfterFailedOperation, pickMachine, pickOffering, withDisk } from '../../lib/gpuaiShared.ts';
+import { AUTO_TERMINATE_HOURS, DISK_FOR, DISK_GB, NOTE_KEYS, WRITER_GPUS, writerChoices, allPrices, gpuOptions, MAX_PRICE_PAGES, ONLY_MAKERS, START_MAKERS, cleanPicks, firstWithStart, libraryOf, STANDARD_GPUS, TURBO_GPUS, isLive, liveAddress, machineState, nextGpu, movedPrice, nextGpuAfterFailedOperation, pickMachine, pickOffering, withDisk } from '../../lib/gpuaiShared.ts';
 
 const inst = (o) => ({ id: 'gpu-1', name: 'orbit-ai', status: 'running', created_at: '2026-11-04T10:00:00Z', ...o });
 
@@ -190,4 +190,23 @@ test('every GPU type GPU.ai lists today has a name and memory size; the V100 is 
   assert.ok(!options.some((o) => o.gpu === 'v100'));
   for (const o of options) assert.ok(o.memoryGb > 0 && !/_/.test(o.name), `${o.gpu} has a name and memory`);
   assert.equal(recommended, 'a100_80gb'); // the cheapest with 48 GB or more in this made-up list
+});
+
+test("the Lab's prompt writer: its own machine, on the cheapest free GPU of 24 GB or more", () => {
+  const row = (o) => ({ gpu_count: 1, tier: 'on_demand', available: 3, disk_configurable: true, instance_disk_gb: 100, disk_price_per_gb_hour: 0.000336, region: 'x', ...o });
+  const list = [
+    row({ gpu_type: 'rtx_3080', offering_id: 'small', price_per_hour: 0.13 }),
+    row({ gpu_type: 'a40', offering_id: 'a40', price_per_hour: 0.58 }),
+    row({ gpu_type: 'rtx_3090', offering_id: '3090', price_per_hour: 0.2 }),
+    row({ gpu_type: 'rtx_3090', offering_id: '3090-gone', price_per_hour: 0.15, available: 0 }),
+    row({ gpu_type: 'l4', offering_id: 'l4-tiny-disk', price_per_hour: 0.1, disk_configurable: false, instance_disk_gb: 36 }),
+    row({ gpu_type: 'mi300x', offering_id: 'amd', price_per_hour: 0.05 }),
+  ];
+  assert.deepEqual(writerChoices(list), [
+    { gpu: 'rtx_3090', gpuName: 'RTX 3090', pricePerHour: 0.2 },
+    { gpu: 'a40', gpuName: 'A40', pricePerHour: 0.58 },
+  ], 'cheapest first; too small (10 GB), sold out, a fixed disk too small for the model, and AMD are left out');
+  assert.ok(WRITER_GPUS.every((g) => !/^(mi|gh|gb)/.test(g)));
+  assert.equal(NOTE_KEYS.writer, 'state/writer-machine.json');
+  assert.ok(DISK_FOR.writer >= 40 && DISK_FOR.writer < DISK_GB, 'room for one 17 GB model, not the makers');
 });
