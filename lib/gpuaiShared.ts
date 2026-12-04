@@ -21,8 +21,10 @@ export const TURBO_GPUS: GpuChoice[] = [
   { gpu: 'rtx_pro_6000', gpuName: 'RTX PRO 6000 96 GB', pricePerHour: 1.99 },
   { gpu: 'h100_pcie', gpuName: 'H100 80 GB', pricePerHour: 2.48 },
 ];
-/** The makers this machine starts with (yours to pick from; nothing loads until you pick): Qwen Image, its edit, H3 Max. */
-export const ONLY_MAKERS = 'qwen,edit,h3-max';
+/** The makers this machine starts with (yours to pick from): Qwen Image, its edit, H3 Max, H3 Max beta6. */
+export const ONLY_MAKERS = 'qwen,edit,h3-max,h3-beta6';
+/** Loaded on every start without being picked (the Lab makes videos with it as soon as it is in): H3 Max beta6. */
+export const START_MAKERS = ['h3-beta6'];
 /** Your makers on this machine (the gate's own list in R2): what you added in the store. */
 export const LIBRARY_KEY = 'state/makers-gpuai.json';
 /** What you picked to load first while the machine was starting (the gate reads it when it comes up). */
@@ -34,6 +36,12 @@ export function cleanPicks(ids: unknown): string[] {
   const out: string[] = [];
   for (const id of ids) if (typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(id) && !out.includes(id)) out.push(id);
   return out.slice(0, 20);
+}
+
+/** What loads first while the machine starts: your picks in your order, then START_MAKERS if you left them out. */
+export function firstWithStart(ids: unknown): string[] {
+  const picks = cleanPicks(ids);
+  return cleanPicks([...picks.slice(0, 20 - START_MAKERS.filter((id) => !picks.includes(id)).length), ...START_MAKERS]);
 }
 
 /** Your makers: the starting list, then what you added in the store (no repeats). */

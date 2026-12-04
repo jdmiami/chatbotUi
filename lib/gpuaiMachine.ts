@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { GPUAI_API } from './gpuai';
-import { AUTO_TERMINATE_HOURS, allPrices, DISK_FOR, FIRST_KEY, GPU_INFO, LIBRARY_KEY, NOTE_KEYS, ONLY_MAKERS, cleanPicks, gpuOptions, libraryOf, type MachineKind, STANDARD_GPUS, TURBO_GPUS, liveAddress, machineState, movedPrice, nextGpu, PRICE_SLACK, nextGpuAfterFailedOperation, pickMachine, pickOffering, type GpuChoice, type GpuaiInstance, type MachineNote, type Offering, type PricePage } from './gpuaiShared';
+import { AUTO_TERMINATE_HOURS, allPrices, DISK_FOR, FIRST_KEY, GPU_INFO, LIBRARY_KEY, NOTE_KEYS, ONLY_MAKERS, START_MAKERS, cleanPicks, firstWithStart, gpuOptions, libraryOf, type MachineKind, STANDARD_GPUS, TURBO_GPUS, liveAddress, machineState, movedPrice, nextGpu, PRICE_SLACK, nextGpuAfterFailedOperation, pickMachine, pickOffering, type GpuChoice, type GpuaiInstance, type MachineNote, type Offering, type PricePage } from './gpuaiShared';
 import { imageBuilt, imageFor } from './serverlessShared';
 import { createR2, r2Config } from './r2';
 import { autoOffMinutes } from './autoOff';
@@ -9,8 +9,8 @@ import { autoOffMinutes } from './autoOff';
 /**
  * The AI machine on GPU.ai (AI_PROVIDER=gpuai): an instance started from our own container image
  * (ghcr.io/jdmiami/orbit-ai-worker, the serverless worker's image) running ai/serverless/machine.sh:
- * ComfyUI and the gate in its helper role, making pictures and videos only. It loads nothing until you
- * pick (your makers: ONLY_MAKERS and what you added in the store); picks come down in order. Nothing is kept on the instance: models come down from R2 at
+ * ComfyUI and the gate in its helper role, making pictures and videos only. It loads H3 Max beta6 at
+ * every start (START_MAKERS), the rest when you pick (your makers: ONLY_MAKERS and what you added in the store); picks come down in order. Nothing is kept on the instance: models come down from R2 at
  * every start and the gallery goes to R2, so a terminated machine loses nothing.
  *
  * Its address is a tunnel the machine opens itself (a trycloudflare.com name that changes every
@@ -71,12 +71,12 @@ export async function machinePicks(): Promise<{ library: string[]; first: string
   return { library, first: cleanPicks(note?.ids) };
 }
 
-/** Save what to load first (in order); the machine reads it when it comes up. */
+/** Save what to load first (in order); the machine reads it when it comes up. H3 Max beta6 always comes too. */
 export async function setFirstPicks(ids: unknown): Promise<string[]> {
   const conf = r2Config();
   if (!conf) throw new Error('The site needs the R2 keys to remember what to load first.');
   // Any maker, not only yours: the machine skips an id it doesn't know.
-  const first = cleanPicks(ids);
+  const first = firstWithStart(ids);
   await createR2(conf).putJson(FIRST_KEY, { ids: first, at: new Date().toISOString() });
   return first;
 }
@@ -99,7 +99,7 @@ function machineEnv(kind: MachineKind = 'ai'): Record<string, string> {
     IDLE_MINUTES: String(autoOffMinutes()),
     MACHINE_NAME: name(kind),
     // The drawing machine runs the gate's canvas role (Live Draw's engines); the AI machine its helper role.
-    ...(kind === 'canvas' ? { MACHINE_ROLE: 'canvas' } : { ONLY_MAKERS: process.env.AI_ONLY_MAKERS || ONLY_MAKERS }),
+    ...(kind === 'canvas' ? { MACHINE_ROLE: 'canvas' } : { ONLY_MAKERS: process.env.AI_ONLY_MAKERS || ONLY_MAKERS, START_MAKERS: START_MAKERS.join(',') }),
     ...(r2 ? { R2_ACCOUNT_ID: r2.accountId, R2_ACCESS_KEY_ID: r2.accessKeyId, R2_SECRET_ACCESS_KEY: r2.secretAccessKey, R2_BUCKET: r2.bucket } : {}),
     ...(process.env.HF_TOKEN ? { HF_TOKEN: process.env.HF_TOKEN } : {}),
   };
@@ -153,8 +153,9 @@ export async function createMachine(
   const what = kind === 'canvas' ? 'the drawing machine' : 'the AI machine';
   if (!env.R2_ACCOUNT_ID) throw new Error(`The site needs the R2 keys (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY) to start ${what}.`);
   const prices = await priceList();
-  // A new machine starts with nothing picked: picks from an earlier start don't carry over.
-  if (kind === 'ai') await createR2(r2Config()!).putJson(FIRST_KEY, { ids: [], at: new Date().toISOString() }).catch(() => {});
+  // A new machine starts with H3 Max beta6 picked (the Lab makes videos with it as soon as it is in):
+  // picks from an earlier start don't carry over.
+  if (kind === 'ai') await createR2(r2Config()!).putJson(FIRST_KEY, { ids: START_MAKERS, at: new Date().toISOString() }).catch(() => {});
   // The GPU you chose (only that one), else the speed's list, cheapest first.
   const choices: GpuChoice[] = only ? [{ gpu: only, gpuName: GPU_INFO[only]?.name ?? only, pricePerHour: 0 }] : kind === 'canvas' ? CANVAS_GPUS : gpusFor(tier);
   let lastWhy = '';

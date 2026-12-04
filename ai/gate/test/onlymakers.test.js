@@ -130,3 +130,52 @@ test('on demand, the AI machine loads nothing until you pick, then downloads in 
   m = await rows();
   assert.deepEqual([m.anime.line, m.qwen.line, m['h3-max'].line], [1, 2, 3]);
 });
+
+test('on demand, H3 Max beta6 loads at every start; picks made while it starts are added, one you took out stays out', async () => {
+  const { r2 } = memoryR2();
+  const opts = {
+    files: FILES,
+    role: 'helper',
+    r2,
+    makers: ['qwen', 'edit', 'h3-max', 'h3-beta6'],
+    ownMakers: true,
+    makersKey: 'state/makers-gpuai.json',
+    onDemand: true,
+    firstKey: 'state/makers-gpuai-first.json',
+    startMakers: ['h3-beta6'],
+    fetchImpl: noNet,
+    WebSocketImpl: null,
+    log: quiet,
+    statfs: bigDisk,
+    nsfwDelayMs: 1e9,
+    firstPollMs: 200,
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const rows = async (studio) => Object.fromEntries((await studio.makers()).map((m) => [m.id, m]));
+
+  // No note from the site at all: the machine loads H3 Max beta6 by itself.
+  const bare = createStudio({ dir: await fs.mkdtemp(path.join(os.tmpdir(), 'start-')), ...opts, firstPollMs: 1e9 });
+  bare.pauseDownloads();
+  bare.start();
+  await wait(1500);
+  assert.equal((await rows(bare))['h3-beta6'].line, 1, 'H3 Max beta6 is in line with nothing picked');
+
+  // The site's note (written when the machine was turned on) names it; a pick comes in after the first read.
+  await r2.putJson('state/makers-gpuai-first.json', { ids: ['h3-beta6'], at: new Date().toISOString() });
+  const studio = createStudio({ dir: await fs.mkdtemp(path.join(os.tmpdir(), 'start-')), ...opts });
+  studio.pauseDownloads();
+  studio.start();
+  await wait(1200);
+  let m = await rows(studio);
+  assert.equal(m['h3-beta6'].line, 1);
+  await r2.putJson('state/makers-gpuai-first.json', { ids: ['anime', 'h3-beta6'], at: new Date().toISOString() });
+  await wait(800);
+  m = await rows(studio);
+  assert.deepEqual([m['h3-beta6'].line, m.anime.line], [1, 2], 'a pick made while it starts is still added');
+
+  // Taken out of the line: the note naming it again does not put it back.
+  await studio.removeMaker('anime');
+  await wait(800);
+  m = await rows(studio);
+  assert.equal(m.anime.line, undefined, 'what you took out stays out');
+});

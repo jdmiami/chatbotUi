@@ -12,8 +12,8 @@ import { formatSize } from '../ai/models';
  * that stopped (nothing fetching it, or it gave up on a full disk). Hide puts it away for this set
  * of downloads (remembered on this device); it comes back when something new starts loading.
  *
- * The AI machine on GPU.ai loads nothing until you pick: here you pick what loads first (even while
- * it is still starting), what comes next, and move one to the front of the line. Every maker it can
+ * The AI machine on GPU.ai loads H3 Max beta6 at every start and the rest when you pick: here you pick
+ * what loads first (even while it is still starting), what comes next, and move one to the front of the line. Every maker it can
  * run is there to pick, yours first, the rest by what they make.
  */
 const HIDE_KEY = 'orbit:make:loading-hidden';
@@ -132,7 +132,7 @@ export function MakeDownloads({
               <span>
                 {firstNow.length
                   ? `Loads first: ${firstNow.map((id, i) => `${ordinal(i + 1)} ${catalogMaker(id)?.name ?? id}`).join(', ')}.`
-                  : 'Nothing loads until you pick. Tap makers in step 2 in the order you want, or here.'}
+                  : 'H3 Max beta6 loads at start. Tap makers in step 2 to load more, in the order you want, or here.'}
               </span>
               <button type="button" className="make-loading-all" aria-expanded={allOpen} onClick={() => setAllOpen((o) => !o)}>
                 {allOpen ? 'Fold the list' : 'All makers'}

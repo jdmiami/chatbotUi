@@ -2,7 +2,7 @@
 // when the address it published is the one to use. Run with: npm run test:site.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO_TERMINATE_HOURS, DISK_GB, allPrices, gpuOptions, MAX_PRICE_PAGES, ONLY_MAKERS, cleanPicks, libraryOf, STANDARD_GPUS, TURBO_GPUS, isLive, liveAddress, machineState, nextGpu, movedPrice, nextGpuAfterFailedOperation, pickMachine, pickOffering, withDisk } from '../../lib/gpuaiShared.ts';
+import { AUTO_TERMINATE_HOURS, DISK_GB, allPrices, gpuOptions, MAX_PRICE_PAGES, ONLY_MAKERS, START_MAKERS, cleanPicks, firstWithStart, libraryOf, STANDARD_GPUS, TURBO_GPUS, isLive, liveAddress, machineState, nextGpu, movedPrice, nextGpuAfterFailedOperation, pickMachine, pickOffering, withDisk } from '../../lib/gpuaiShared.ts';
 
 const inst = (o) => ({ id: 'gpu-1', name: 'orbit-ai', status: 'running', created_at: '2026-11-04T10:00:00Z', ...o });
 
@@ -86,8 +86,8 @@ test('a GPU type GPU.ai cannot place our image on is skipped; anything else is a
   assert.ok(!nextGpu(401, 'unauthorized'));
 });
 
-test('the machine loads only Qwen Image (with its edit) and H3 Max, on a 48 GB GPU or better, and never runs past its limit', () => {
-  assert.equal(ONLY_MAKERS, 'qwen,edit,h3-max');
+test('the machine loads only Qwen Image (with its edit), H3 Max and H3 Max beta6, on a 48 GB GPU or better, and never runs past its limit', () => {
+  assert.equal(ONLY_MAKERS, 'qwen,edit,h3-max,h3-beta6');
   assert.equal(STANDARD_GPUS[0].gpu, 'rtx_a6000');
   assert.ok(STANDARD_GPUS.every((g, i, a) => i === 0 || g.pricePerHour >= a[i - 1].pricePerHour), 'cheapest first');
   assert.ok(TURBO_GPUS[0].pricePerHour > STANDARD_GPUS[STANDARD_GPUS.length - 1].pricePerHour);
@@ -99,8 +99,19 @@ test('what to load first: maker ids only, in the order picked, no repeats; your 
   assert.deepEqual(cleanPicks(['h3-max', 'qwen', 'h3-max', 'Bad Id', 7, '../x', 'anime']), ['h3-max', 'qwen', 'anime']);
   assert.deepEqual(cleanPicks('qwen'), []);
   assert.equal(cleanPicks(Array.from({ length: 30 }, (_, i) => `m${i}`)).length, 20);
-  assert.deepEqual(libraryOf(ONLY_MAKERS, { wanted: ['anime', 'qwen'] }), ['qwen', 'edit', 'h3-max', 'anime']);
-  assert.deepEqual(libraryOf(ONLY_MAKERS, null), ['qwen', 'edit', 'h3-max']);
+  assert.deepEqual(libraryOf(ONLY_MAKERS, { wanted: ['anime', 'qwen'] }), ['qwen', 'edit', 'h3-max', 'h3-beta6', 'anime']);
+  assert.deepEqual(libraryOf(ONLY_MAKERS, null), ['qwen', 'edit', 'h3-max', 'h3-beta6']);
+});
+
+test('H3 Max beta6 loads at every start: your picks first in your order, then it, never twice and never past 20', () => {
+  assert.deepEqual(START_MAKERS, ['h3-beta6']);
+  assert.deepEqual(firstWithStart([]), ['h3-beta6']);
+  assert.deepEqual(firstWithStart(null), ['h3-beta6']);
+  assert.deepEqual(firstWithStart(['qwen', 'h3-max']), ['qwen', 'h3-max', 'h3-beta6']);
+  assert.deepEqual(firstWithStart(['h3-beta6', 'qwen']), ['h3-beta6', 'qwen'], 'where you put it');
+  const many = firstWithStart(Array.from({ length: 30 }, (_, i) => `m${i}`));
+  assert.equal(many.length, 20);
+  assert.equal(many.at(-1), 'h3-beta6');
 });
 
 test('every GPU to choose from: the cheapest machine of each type with room, what it can do, cheapest first', async () => {
