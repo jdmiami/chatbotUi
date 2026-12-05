@@ -85,7 +85,7 @@ export default function WriterApp({ isActive }: AppProps) {
     setPowering(true);
     try {
       setStatus(await ai.power('start', speed.chosen?.id));
-      toast('Turning the AI machine on. The Writer opens as soon as it is ready (2–4 minutes).', 'info');
+      toast('Turning the AI machine on. The Writer opens as soon as it is ready (2–4 minutes); the writer gets its own GPU when the Lab needs prompts.', 'info');
     } catch (err) {
       toast((err as Error).message, 'error');
     } finally {
@@ -151,10 +151,13 @@ export default function WriterApp({ isActive }: AppProps) {
           {status && !machineOn && status.state === 'off' && (
             <MachineNotice id="writer" label="AI machine off">
               <div className="ai-banner" role="status">
-                <p>The writer works for the Lab on your AI machine. Turn it on to check its work and steer it.</p>
+                <p>
+                  <strong>Two machines work here.</strong> Your AI machine runs the Lab and this page: turn it on first. The writer then gets its <strong>own separate GPU</strong> on GPU.ai, the cheapest one it fits on (cents an hour). It turns
+                  on by itself when the Lab needs prompts and off again once the line is full. It never shares your AI machine’s GPU.
+                </p>
                 <SpeedChoice {...speed} />
                 <button type="button" className="btn primary" onClick={() => void turnOn()} disabled={powering}>
-                  {powering ? 'Turning on…' : 'Turn it on'}
+                  {powering ? 'Turning on…' : 'Turn on the AI machine'}
                 </button>
               </div>
             </MachineNotice>
@@ -268,6 +271,18 @@ function CheckChapter({ ai, info, lab, keywords, busy, act }: { ai: ReturnType<t
 
   return (
     <MagChapter n={1} id="wr-check" title="Is it working" dek="Your own uncensored writer runs on its own small GPU and turns itself off once the line is full.">
+      <ul className="wr-machines" aria-label="The two machines">
+        <li>
+          <span className="wr-machine-dot" data-on="true" aria-hidden />
+          <span className="wr-machine-name">AI machine</span>
+          <span className="wr-machine-what">On · runs the Lab, the line and this page</span>
+        </li>
+        <li data-testid="writer-machine">
+          <span className="wr-machine-dot" data-on={w?.state === 'ready' ? 'true' : w?.state === 'starting' ? 'starting' : 'false'} aria-hidden />
+          <span className="wr-machine-name">Writer’s own GPU</span>
+          <span className="wr-machine-what">{machineLine(info)}</span>
+        </li>
+      </ul>
       <div className="wr-status" data-state={w?.state ?? (info.siteWriter ? 'site' : 'none')} role="status" data-testid="writer-status">
         <span className="wr-status-dot" aria-hidden />
         <div className="wr-status-text">
@@ -277,7 +292,7 @@ function CheckChapter({ ai, info, lab, keywords, busy, act }: { ai: ReturnType<t
         </div>
         {w && w.state === 'off' && (
           <button type="button" className="btn primary" onClick={() => void act('wake', ai.wakeWriter())} disabled={busy === 'wake'}>
-            <Icon name="bolt" size={16} /> {busy === 'wake' ? 'Asking…' : 'Turn it on now'}
+            <Icon name="bolt" size={16} /> {busy === 'wake' ? 'Asking…' : 'Turn the writer on now'}
           </button>
         )}
       </div>
@@ -396,6 +411,16 @@ function statusLine(info: WriterInfo): string {
     return `Turning on on its own GPU${gpu} (usually a few minutes${w.askedAt ? `, asked ${ago(w.askedAt)}` : ''}). Meanwhile the site's writer keeps the line going.`;
   if (w) return `It turns on by itself when fewer than ${info.refill} prompts are waiting, and off again once the line is full.`;
   return info.siteWriter ? "Your own writer isn't set up on this machine: the site's writer writes the Lab's prompts." : 'No writer can be reached from your machine right now.';
+}
+
+/** The writer's own machine in one line: where it runs and what it costs. */
+function machineLine(info: WriterInfo): string {
+  const w = info.writer;
+  if (!w) return info.siteWriter ? "Not set up: the site's writer fills in" : 'Not set up';
+  const where = [w.gpu, w.pricePerHour ? `$${w.pricePerHour.toFixed(2)}/h` : null].filter(Boolean).join(' · ');
+  if (w.state === 'ready') return `On${where ? ` · ${where}` : ''} · separate from your AI machine`;
+  if (w.state === 'starting') return `Starting${where ? ` · ${where}` : ''} · separate from your AI machine`;
+  return 'Off · costs nothing until the Lab needs prompts';
 }
 
 const secs = (ms: number) => (ms < 1000 ? 'under a second' : `${Math.round(ms / 1000)} s`);

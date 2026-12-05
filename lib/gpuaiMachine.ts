@@ -260,7 +260,11 @@ export async function machineView(kind: MachineKind = 'ai'): Promise<{ instance:
 export async function startWriter(): Promise<{ started: boolean; state: ReturnType<typeof machineState>; gpu?: string; pricePerHour?: number }> {
   const m = await findMachine('writer');
   const state = machineState(m);
-  if (m && state !== 'off') return { started: false, state };
+  // Already on or starting: say on which GPU and at what price, so Orbit can show it.
+  if (m && state !== 'off') {
+    const gpu = m.gpu_type ? (GPU_INFO[m.gpu_type]?.name ?? m.gpu_type) : undefined;
+    return { started: false, state, ...(gpu ? { gpu } : {}), ...(typeof m.price_per_hour === 'number' ? { pricePerHour: m.price_per_hour } : {}) };
+  }
   const r = await createMachine('standard', { kind: 'writer' });
   return { started: true, state: 'starting', gpu: r.gpu.gpuName, pricePerHour: r.pricePerHour };
 }

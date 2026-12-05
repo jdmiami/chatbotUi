@@ -910,7 +910,19 @@ export class LocalAi {
   // ---- the Lab (made while the machine is unused; never keeps it on)
 
   private labAbsolute(st: MemeLabState): MemeLabState {
-    return { ...st, making: st.making ? { ...st.making, job: st.making.job ? this.absoluteJob(st.making.job) : null } : null, records: st.records.map((r) => this.absolute(r)) };
+    // A machine still starting (or on an older version) can answer with less: never let a missing list break a page.
+    return {
+      ...st,
+      queue: Array.isArray(st.queue) ? st.queue : [],
+      making: st.making ? { ...st.making, job: st.making.job ? this.absoluteJob(st.making.job) : null } : null,
+      records: (Array.isArray(st.records) ? st.records : []).map((r) => this.absolute(r)),
+    };
+  }
+
+  /** The Writer's answer with every list there, even from a machine that sent less. */
+  private writerShape(w: WriterInfo): WriterInfo {
+    const list = <T,>(v: T[] | undefined): T[] => (Array.isArray(v) ? v : []);
+    return { ...w, writer: w.writer ?? null, keywords: list(w.keywords), never: list(w.never), rounds: list(w.rounds), yours: list(w.yours), steer: w.steer !== false, queued: w.queued ?? 0, queueMax: w.queueMax ?? 0, refill: w.refill ?? 0 };
   }
 
   async memeLab(): Promise<MemeLabState> {
@@ -962,22 +974,23 @@ export class LocalAi {
   // ---- the Writer (the Lab's prompt writer)
 
   async writerInfo(): Promise<WriterInfo> {
-    return this.studioCall<WriterInfo>('/_orbit/studio/lab/writer');
+    return this.writerShape(await this.studioCall<WriterInfo>('/_orbit/studio/lab/writer'));
   }
 
   /** Your words: built around, never used, and whether every round uses them. */
   async setWriterWords(words: { keywords?: string[]; never?: string[]; steer?: boolean }): Promise<WriterInfo> {
-    return this.studioCall<WriterInfo>('/_orbit/studio/lab/writer', { method: 'POST', body: JSON.stringify(words) });
+    return this.writerShape(await this.studioCall<WriterInfo>('/_orbit/studio/lab/writer', { method: 'POST', body: JSON.stringify(words) }));
   }
 
   /** Turn your own writer on now. */
   async wakeWriter(): Promise<WriterInfo> {
-    return this.studioCall<WriterInfo>('/_orbit/studio/lab/writer/wake', { method: 'POST', body: '{}' });
+    return this.writerShape(await this.studioCall<WriterInfo>('/_orbit/studio/lab/writer/wake', { method: 'POST', body: '{}' }));
   }
 
   /** Have the writer write a few to look at, without touching the line. */
   async tryWriter(opts: { kind?: 'picture' | 'clip'; keywords?: string[]; note?: string; count?: number } = {}): Promise<WriterTry> {
-    return this.studioCall<WriterTry>('/_orbit/studio/lab/writer/try', { method: 'POST', body: JSON.stringify(opts) });
+    const t = await this.studioCall<WriterTry>('/_orbit/studio/lab/writer/try', { method: 'POST', body: JSON.stringify(opts) });
+    return { ...t, prompts: Array.isArray(t.prompts) ? t.prompts : [], keywords: Array.isArray(t.keywords) ? t.keywords : [] };
   }
 
   async removeLabIdea(id: string): Promise<MemeLabState> {

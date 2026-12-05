@@ -449,6 +449,15 @@
   backdrop-filter: none;
 }
 :root[data-skin='o5'] .row { border-bottom-color: var(--o5-hair); }
+/* Except what floats over a page (messages, the turn-off warning): a solid pane, so its words never sit on the page's words. */
+:root[data-skin='o5'] :is(.toast, .ai-offwarn).glass {
+  background: var(--glass-strong);
+  border: 1px solid var(--o5-hair);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  color: var(--text);
+}
 :root[data-skin='o5'] .ai-banner { padding-left: 0; padding-right: 0; border-bottom: 1px solid var(--o5-hair); border-radius: 0; }
 :root[data-skin='o5'] .segmented { background: transparent; border: 1px solid var(--o5-hair); border-radius: 999px; }
 :root[data-skin='o5'] .segmented button { border-radius: 999px; min-width: var(--tap); min-height: var(--tap); }
