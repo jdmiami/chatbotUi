@@ -39,8 +39,10 @@
 /* ---- The lens: search and your words, pinned while you scan. */
 .wr-lens {
   position: sticky;
-  top: 0;
+  /* Pinned just under the status bar, with the page's colour filled in above it. */
+  top: var(--safe-top);
   z-index: 3;
+  box-shadow: 0 calc(var(--safe-top) * -1) 0 0 var(--bg);
   width: 100%;
   box-sizing: border-box;
   display: grid;

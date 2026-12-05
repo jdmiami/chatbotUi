@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: 'Orbit',
   description: 'Orbit: your machines, AI and desktops from any browser.',
   robots: { index: false, follow: false },
+  // Added to the iPhone Home Screen: full screen, the status bar over the page (each page leaves room for it).
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Orbit' },
+  manifest: '/manifest.webmanifest',
 };
 
 export const viewport: Viewport = {
@@ -15,6 +18,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: dark)', color: '#0d0c0b' },
     { media: '(prefers-color-scheme: light)', color: '#f5f1e9' },

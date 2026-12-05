@@ -20,20 +20,25 @@ export function useVisualViewport() {
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const visible = vv?.height ?? window.innerHeight;
-        const offsetTop = vv?.offsetTop ?? 0;
         const layoutHeight = window.innerHeight;
-        const keyboard = Math.max(0, layoutHeight - visible - offsetTop);
-        // A soft keyboard is at least ~150px; smaller differences are browser chrome changing.
         const editing = isEditableFocused();
-        const keyboardOpen = keyboard > 150 || (editing && isCoarsePointer() && visible < layoutHeight * 0.75);
+        const visible = vv?.height ?? layoutHeight;
+        const keyboard = Math.max(0, layoutHeight - visible - (vv?.offsetTop ?? 0));
+        // A soft keyboard is at least ~150px; smaller differences are browser chrome changing. And it is
+        // only ever up while something takes typing: the app on the iPhone Home Screen sometimes keeps
+        // reporting the keyboard's smaller height after it has gone, which left the page shorter and
+        // shorter at the bottom. With nothing to type in, the page is always the whole screen.
+        const keyboardOpen = editing && (keyboard > 150 || (isCoarsePointer() && visible < layoutHeight * 0.75));
+        const offsetTop = keyboardOpen ? (vv?.offsetTop ?? 0) : 0;
         // Safari 26 on iPhone floats its AutoFill and hide-keyboard buttons over the bottom of the
         // page, just above the keyboard: keep what you type (and the composer's buttons) above them.
         const covered = keyboardOpen && floatingKeyboardBar ? FLOATING_BAR : 0;
-        const height = visible - covered;
+        const height = keyboardOpen ? visible - covered : layoutHeight;
+        // iOS can leave the page itself scrolled up after the keyboard goes: put it back.
+        if (!keyboardOpen && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
         root.style.setProperty('--app-height', `${Math.round(height)}px`);
         root.style.setProperty('--vv-offset-top', `${Math.round(offsetTop)}px`);
-        root.style.setProperty('--keyboard-inset', `${Math.round(keyboard + covered)}px`);
+        root.style.setProperty('--keyboard-inset', `${keyboardOpen ? Math.round(keyboard + covered) : 0}px`);
         setViewport({
           width: Math.round(window.innerWidth),
           height: Math.round(height),
@@ -62,8 +67,20 @@ export function useVisualViewport() {
     window.addEventListener('orientationchange', update);
     document.addEventListener('focusin', update);
     document.addEventListener('focusout', update);
+    // The keyboard takes a moment to slide away, and the Home Screen app doesn't always say when it
+    // has: look again once it surely has.
+    let later: number[] = [];
+    const settle = () => {
+      later.forEach(clearTimeout);
+      later = [300, 800].map((ms) => window.setTimeout(update, ms));
+    };
+    document.addEventListener('focusout', settle);
+    document.addEventListener('visibilitychange', update);
     return () => {
       cancelAnimationFrame(frame);
+      later.forEach(clearTimeout);
+      document.removeEventListener('focusout', settle);
+      document.removeEventListener('visibilitychange', update);
       document.removeEventListener('scroll', unshift, true);
       vv?.removeEventListener('resize', update);
       vv?.removeEventListener('scroll', update);
@@ -108,7 +125,8 @@ function keepInView(el: HTMLElement) {
 function isEditableFocused() {
   const el = document.activeElement as HTMLElement | null;
   if (!el) return false;
-  return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA';
+  // A frame (a desktop, VS Code) may be typing inside itself: count it, so the keyboard is never ignored there.
+  return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'IFRAME';
 }
 
 function isCoarsePointer() {

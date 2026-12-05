@@ -27,9 +27,25 @@ test('Home Screen iPhone: the keyboard and the bar iOS floats above it are both 
   const height = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--app-height').trim());
   await expect.poll(inset).toBe('0px');
   const full = await page.evaluate(() => window.innerHeight);
+  // The keyboard only comes up for a box being typed in.
+  await page.evaluate(() => {
+    const box = document.createElement('input');
+    box.id = 'typing-here';
+    document.body.appendChild(box);
+    box.focus();
+  });
   await page.evaluate(() => (window as unknown as { keyboardUp: (h: number) => void }).keyboardUp(336));
   await expect.poll(inset).toBe(`${336 + 76}px`);
   await expect.poll(height).toBe(`${full - 336 - 76}px`);
   await page.evaluate(() => (window as unknown as { keyboardUp: (h: number) => void }).keyboardUp(0));
   await expect.poll(inset).toBe('0px');
+  await expect.poll(height).toBe(`${full}px`);
+
+  // The Home Screen app sometimes keeps reporting the keyboard's height after it has gone: done typing,
+  // the page is the whole screen all the same, not shorter at the bottom.
+  await page.evaluate(() => (window as unknown as { keyboardUp: (h: number) => void }).keyboardUp(336));
+  await expect.poll(height).toBe(`${full - 336 - 76}px`);
+  await page.evaluate(() => (document.getElementById('typing-here') as HTMLInputElement).blur());
+  await expect.poll(inset).toBe('0px');
+  await expect.poll(height).toBe(`${full}px`);
 });

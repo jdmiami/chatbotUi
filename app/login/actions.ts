@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { checkCredentials } from '@/lib/auth';
 import { SESSION_COOKIE, createSessionToken, sessionMaxAgeSeconds } from '@/lib/session';
 import { config } from '@/lib/config';
+import { UI_COOKIE, afterLogin, uiChoice } from '@/lib/uiChoice';
 
 export type LoginState = { error?: string; username?: string };
 
@@ -43,9 +44,13 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
     path: '/',
     maxAge: sessionMaxAgeSeconds(),
   });
-  // Back to where you were going (a page of this site only), else home.
-  const next = String(form.get('next') ?? '');
-  redirect(/^\/[a-z0-9/_-]*$/i.test(next) && !next.startsWith('//') ? next : '/');
+  // Orbit or Simple, picked on the sign-in page: remembered (a year, this browser) and opened.
+  const ui = uiChoice(String(form.get('ui') ?? ''));
+  if (ui) {
+    store.set(UI_COOKIE, ui, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 31_536_000 });
+  }
+  // Back to where you were going (a page of this site only), else the look picked.
+  redirect(afterLogin(String(form.get('next') ?? ''), ui));
 }
 
 export async function logout() {

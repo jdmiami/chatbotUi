@@ -9,6 +9,8 @@
   padding: 0 calc(var(--safe-right) + 20px) calc(var(--app-bottom-inset, 0px) + 40px) calc(var(--safe-left) + 20px);
 }
 .st-scroll > * { max-width: 760px; margin-inline: auto; }
+/* Store, Writer and Stats have no header bar above them: room for the status bar (the app on the Home Screen). */
+.st-app > .st-scroll { padding-top: var(--safe-top); }
 .st-muted { color: var(--text-3); font-size: var(--fs-sm); }
 
 .st-tile {

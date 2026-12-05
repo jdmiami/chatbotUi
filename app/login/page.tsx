@@ -1,4 +1,6 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { UI_COOKIE, uiForLogin } from '@/lib/uiChoice';
 import { currentUser, totpEnabled } from '@/lib/auth';
 import LoginForm from './LoginForm';
 
@@ -15,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await currentUser()) redirect(next);
   return (
     <main className="center">
-      <LoginForm needsCode={totpEnabled()} next={next} />
+      <LoginForm needsCode={totpEnabled()} next={next} ui={uiForLogin(next, (await cookies()).get(UI_COOKIE)?.value)} />
     </main>
   );
 }

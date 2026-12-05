@@ -8,6 +8,8 @@
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
+  /* No header bar above: room for the status bar (the app on the Home Screen). */
+  padding-top: var(--safe-top);
 }
 .gallery-scroll > .mag-cover,
 .gallery-scroll > .gallery-body {
