@@ -30,7 +30,7 @@ const labState = () => ({
 });
 
 const writerInfo = () => ({
-  writer: { state: 'ready', model: 'heretic' },
+  writer: { state: 'ready', model: 'heretic', gpu: 'RTX 3090', pricePerHour: 0.2 },
   siteWriter: true,
   writing: false,
   keywords: ['neon', 'rain'],
@@ -103,6 +103,8 @@ test('the Writer: is it working, your words lit up in every prompt, the words yo
   const w = await openWriter(page);
 
   await expect(w.getByTestId('writer-status')).toContainText('On and writing');
+  // Two machines: the writer's GPU is its own, with its price.
+  await expect(w.getByTestId('writer-machine')).toContainText('On · RTX 3090 · $0.20/h · separate from your AI machine');
   await expect(w.getByTestId('writer-last')).toContainText('10 video prompts by your own writer, 9 with your words');
   // Your words light up, each in its own colour.
   const line = w.getByRole('list', { name: 'Up next' });
@@ -181,4 +183,58 @@ test('the Writer opens from the Lab, and from a link', async ({ page }) => {
   await page.goto('/?open=writer');
   await expect(page.locator('.app-window[data-app="writer"]').getByTestId('writer-status')).toContainText('On and writing');
   expect(new URL(page.url()).search).toBe('');
+});
+
+// A long GPU.ai list, as the site gives it: notes long enough to wrap on a phone.
+const names = ['RTX 3080', 'RTX A4000', 'RTX 4000 Ada', 'RTX 4090', 'L4', 'A40', 'RTX A6000', 'L40S', 'RTX 6000 Ada', 'A100 80 GB', 'H100 PCIe', 'H100 SXM', 'H200', 'B200'];
+const GPUS = {
+  recommended: 'l40s',
+  default: 'gpuai',
+  options: names.map((name, i) => ({
+    gpu: name.toLowerCase().replace(/\W+/g, '_'),
+    name,
+    memoryGb: [10, 16, 20, 24, 24, 48, 48, 48, 48, 80, 80, 80, 141, 180][i],
+    pricePerHour: 0.12 + i * 0.31,
+    region: 'us-central',
+    free: [3, 12, 4, 22, 1, 9, 6, 58, 2, 15, 7, 8, 3, 1][i],
+    fits: i < 3 ? 'no' : i < 9 ? 'some' : 'yes',
+    note: i < 3 ? 'Too small for your makers' : i < 9 ? 'Pictures fast; H3 Max videos run slow (it does not fit whole) · Live: pictures and short clips' : 'Everything, fast: H3 Max fits whole · Live: everything',
+    videoMinutes: Math.max(1, 15 - i),
+  })),
+  providers: [
+    { id: 'gpuai', label: 'GPU.ai', blurb: 'Pick any GPU. Pictures, videos and 3D with your makers (no chat).', fromPrice: 0.12 },
+    { id: 'runpod', label: 'Runpod', blurb: 'Standard or Turbo.', fromPrice: 0.59, tiers: [{ id: 'standard', label: 'Standard', gpuName: 'A40 48 GB', pricePerHour: 0.59, speed: 'normal speed' }] },
+  ],
+};
+
+test('the Writer with the AI machine off: it says the writer has its own GPU; the GPU.ai list never overlaps; the message has a background', async ({ page }) => {
+  const calls: Record<string, unknown>[] = [];
+  await mockAi(page, 'off', calls);
+  await mockWriter(page);
+  await page.route('**/api/ai/gpus?machine=ai', (r) => r.fulfill({ json: GPUS }));
+  await settle(page);
+  await page.goto('/?open=writer');
+  const w = page.locator('.app-window[data-app="writer"]');
+  await expect(w).toContainText('own separate GPU');
+  await w.getByRole('button', { name: 'Turn on the AI machine' }).click();
+  const where = page.getByRole('dialog', { name: 'Where should your AI machine run?' });
+  await where.getByRole('button', { name: 'Continue · GPU.ai' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Pick a GPU for your AI machine' });
+  await expect(sheet.getByRole('radio')).toHaveCount(names.length);
+  // Every row is as tall as its words, and no row runs into the next.
+  const rows = await sheet.getByRole('radio').evaluateAll((els) => els.map((el) => ({ top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom, fits: el.scrollHeight <= el.clientHeight + 1 })));
+  for (const [i, r] of rows.entries()) {
+    expect(r.fits, `row ${i} squeezed`).toBe(true);
+    if (i) expect(r.top, `row ${i} overlaps the one above`).toBeGreaterThanOrEqual(rows[i - 1].bottom);
+  }
+  await expectNoHorizontalOverflow(page);
+  await sheet.getByRole('radio', { name: /L40S/ }).click();
+  await sheet.getByRole('button', { name: /^Turn on · L40S/ }).click();
+  await expect.poll(() => calls.find((c) => c.action === 'start')).toMatchObject({ action: 'start', gpu: 'l40s' });
+  // The message floats on a solid pane, not straight on the page's words.
+  const toast = page.locator('.toast').first();
+  await expect(toast).toContainText('Turning the AI machine on');
+  const bg = await toast.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const alpha = Number(bg.match(/rgba?\(([^)]+)\)/)?.[1].split(/[ ,/]+/).filter(Boolean)[3] ?? 1);
+  expect(alpha).toBeGreaterThan(0.8);
 });
