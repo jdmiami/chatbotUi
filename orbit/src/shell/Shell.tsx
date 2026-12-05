@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { GpuChooserHost } from '../ui/GpuChooser';
-import { useShell, type AppId } from '../state/shell';
+import { APP_ORDER, useShell, type AppId } from '../state/shell';
 import { useLayout } from '../state/viewport';
 import { useVisualViewport } from '../hooks/useVisualViewport';
 import { useApplySettings } from '../hooks/useApplySettings';
@@ -29,6 +29,7 @@ export function Shell() {
   const { activeApp, overlay, settings } = useShell();
   const layout = useLayout();
   useShortcuts();
+  useOpenFromLink();
 
   const inApp = activeApp !== null;
   useChromeOnScroll();
@@ -59,6 +60,22 @@ export function Shell() {
       <WriteHelp />
     </div>
   );
+}
+
+/** A link straight to an app: /orbit?open=writer opens the Writer (Simple links here). */
+function useOpenFromLink() {
+  useEffect(() => {
+    try {
+      const url = new URL(location.href);
+      const app = url.searchParams.get('open') as AppId | null;
+      if (!app || !APP_ORDER.includes(app)) return;
+      useShell.getState().launch(app);
+      url.searchParams.delete('open');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    } catch {
+      /* no URL to read */
+    }
+  }, []);
 }
 
 /**

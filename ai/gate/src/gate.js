@@ -912,7 +912,7 @@ export function createGate(cfg, log = console) {
             }),
           };
         };
-        const body = async () => JSON.parse((await readBody(req, 16_384)) || '{}');
+        const body = async () => JSON.parse((await readBody(req, 65_536)) || '{}');
         if (path === '/_orbit/studio/lab' && req.method === 'GET') return send(res, 200, await labState());
         if (path === '/_orbit/studio/lab' && req.method === 'POST') {
           const { enabled, mix } = await body();
@@ -924,21 +924,51 @@ export function createGate(cfg, log = console) {
           return send(res, 200, await labState());
         }
         if (path === '/_orbit/studio/lab/write' && req.method === 'POST') {
-          const { keep } = await body();
-          await cfg.lab.writeNow({ keep: keep === true });
+          const { keep, keywords, note, count, kind } = await body();
+          await cfg.lab.writeNow({ keep: keep === true, keywords: Array.isArray(keywords) ? keywords : undefined, note: typeof note === 'string' ? note : '', count, kind });
           return send(res, 200, await labState());
         }
+        // The Writer: GET your own writer, your words, its rounds and your Make prompts; POST { keywords?,
+        // never?, steer? } sets your words; POST /writer/wake turns your writer on now; POST /writer/try
+        // { kind?, keywords?, note?, count? } writes a few to look at without touching the line.
+        if (path === '/_orbit/studio/lab/writer' || path.startsWith('/_orbit/studio/lab/writer/')) {
+          if (!cfg.lab.writerInfo) return send(res, 404, { error: 'Not found' });
+          if (path === '/_orbit/studio/lab/writer' && req.method === 'GET') return send(res, 200, await cfg.lab.writerInfo());
+          if (path === '/_orbit/studio/lab/writer' && req.method === 'POST') {
+            const { keywords, never, steer } = await body();
+            await cfg.lab.configureWriter({ keywords: Array.isArray(keywords) ? keywords : undefined, never: Array.isArray(never) ? never : undefined, steer: typeof steer === 'boolean' ? steer : undefined });
+            return send(res, 200, await cfg.lab.writerInfo());
+          }
+          if (path === '/_orbit/studio/lab/writer/wake' && req.method === 'POST') {
+            await cfg.lab.wakeWriter();
+            return send(res, 200, await cfg.lab.writerInfo());
+          }
+          if (path === '/_orbit/studio/lab/writer/try' && req.method === 'POST') {
+            const { kind, keywords, note, count } = await body();
+            const r = await cfg.lab.tryWrite({ kind, keywords: Array.isArray(keywords) ? keywords : undefined, note: typeof note === 'string' ? note : '', count });
+            return send(res, 200, r);
+          }
+          return send(res, 404, { error: 'Not found' });
+        }
         if (path === '/_orbit/studio/lab/queue' && req.method === 'POST') {
-          const { prompt, count, kind } = await body();
+          const { prompt, prompts, count, kind, by } = await body();
+          // Prompts exactly as written (yours, or ones the writer tried) go straight into the line.
+          if (Array.isArray(prompts)) {
+            if (!(await cfg.lab.addPrompts({ prompts, kind, by }))) return send(res, 400, { error: 'Nothing new to add.' });
+            return send(res, 200, await labState());
+          }
           if (!(await cfg.lab.addIdea({ prompt: typeof prompt === 'string' ? prompt : '', count, kind }))) return send(res, 400, { error: 'Nothing new was written.' });
           return send(res, 200, await labState());
         }
-        const queueMatch = /^\/_orbit\/studio\/lab\/queue\/([A-Za-z0-9_-]+)(\/next)?$/.exec(path);
+        const queueMatch = /^\/_orbit\/studio\/lab\/queue\/([A-Za-z0-9_-]+)(\/next|\/rewrite)?$/.exec(path);
         if (queueMatch) {
           const [, qid, next] = queueMatch;
           let ok = false;
           if (req.method === 'DELETE' && !next) ok = await cfg.lab.removeIdea(qid);
-          else if (req.method === 'POST' && next) ok = await cfg.lab.makeNext(qid);
+          else if (req.method === 'POST' && next === '/rewrite') {
+            const { keywords, note } = await body();
+            ok = await cfg.lab.rewriteIdea(qid, { keywords: Array.isArray(keywords) ? keywords : undefined, note: typeof note === 'string' ? note : '' });
+          } else if (req.method === 'POST' && next) ok = await cfg.lab.makeNext(qid);
           else if (req.method === 'POST') ok = await cfg.lab.editIdea(qid, await body());
           else return send(res, 405, { error: 'Not allowed' });
           return send(res, ok ? 200 : 404, await labState());

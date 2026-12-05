@@ -38,6 +38,7 @@ const raw: Record<AppId, () => Promise<{ default: ComponentType<AppProps> }>> = 
   flipbook: () => import('./flipbook/FlipbookApp'),
   store: () => import('./store/StoreApp'),
   soreal: () => import('./soreal/SoRealApp'),
+  writer: () => import('./writer/WriterApp'),
   lab: () => import('./lab/LabApp'),
   gallery: () => import('./gallery/GalleryApp'),
   simple: () => import('./simple/SimpleApp'),
@@ -167,6 +168,15 @@ export const APPS: Record<AppId, AppMeta> = {
     tile: 'linear-gradient(145deg, #ffd36b, #ff7a59 55%, #8a2be2)',
     glyph: '#ffffff',
     component: lazy(loaders.lab),
+  },
+  writer: {
+    id: 'writer',
+    name: 'Writer',
+    description: "The Lab's prompt writer: check its work, steer it with your words, and scan every prompt it lines up",
+    icon: 'pencil',
+    tile: 'linear-gradient(145deg, #ffe08a, #e0a43a 50%, #6b3a1f)',
+    glyph: '#fffaf0',
+    component: lazy(loaders.writer),
   },
   gallery: {
     id: 'gallery',

@@ -21,6 +21,7 @@ export function createWriterLink({ r2, siteUrl, secret, name = 'orbit-ai-writer'
   let seen = { ready: false, model: '', at: 0 };
   let askedAt = 0;
   let lastWhy = null;
+  let machine = null; // { gpu, pricePerHour } of the last start the site reported
   const token = () => signJwt({ sub: 'ai-machine', aud: WRITER_AUDIENCE }, secret, { expiresIn: 300 });
 
   /** The writer's address, from R2 (read again at most every 20 seconds), or null. */
@@ -75,9 +76,12 @@ export function createWriterLink({ r2, siteUrl, secret, name = 'orbit-ai-writer'
     return j.text;
   }
 
-  /** Ask the site to turn the writer on (once every few minutes at most). True when asked now. */
-  async function wake() {
-    if (!site || now() - askedAt < wakeEveryMs) return false;
+  /**
+   * Ask the site to turn the writer on (once every few minutes at most; `force`: you asked, once a
+   * minute at most). True when asked now.
+   */
+  async function wake({ force = false } = {}) {
+    if (!site || now() - askedAt < (force ? 60_000 : wakeEveryMs)) return false;
     askedAt = now();
     try {
       const t = signJwt({ sub: 'ai-machine', aud: 'site-island' }, secret, { expiresIn: 120 });
@@ -85,6 +89,7 @@ export function createWriterLink({ r2, siteUrl, secret, name = 'orbit-ai-writer'
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.error || `the site answered ${res.status}`);
       lastWhy = null;
+      if (j?.gpu || j?.pricePerHour) machine = { gpu: j.gpu ? String(j.gpu) : null, pricePerHour: Number(j.pricePerHour) || null };
       if (j?.started) log.log?.(`[lab] the prompt writer is starting (${j.gpu || 'GPU'}${j.pricePerHour ? `, $${j.pricePerHour}/h` : ''})`);
       return true;
     } catch (err) {
@@ -97,7 +102,15 @@ export function createWriterLink({ r2, siteUrl, secret, name = 'orbit-ai-writer'
   /** For the Lab's screen: off, starting (asked, or up and loading its model) or ready. */
   function status() {
     const state = seen.ready ? 'ready' : note.url || (askedAt && now() - askedAt < 20 * 60_000) ? 'starting' : 'off';
-    return { state, model: seen.model || null, ...(lastWhy && state !== 'ready' ? { error: lastWhy } : {}) };
+    return {
+      state,
+      model: seen.model || null,
+      ...(lastWhy && state !== 'ready' ? { error: lastWhy } : {}),
+      // When it was asked to start (it takes a few minutes to come up).
+      ...(state === 'starting' && askedAt ? { askedAt: new Date(askedAt).toISOString() } : {}),
+      // The GPU it runs on and what it costs an hour, while it is on or starting.
+      ...(state !== 'off' && machine ? machine : {}),
+    };
   }
 
   return { address, ready, chat, wake, status };

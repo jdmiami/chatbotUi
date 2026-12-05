@@ -28,7 +28,7 @@ export function sizeOf(width, height) {
  *   makers   studio.makers(): { id, kind, installed }
  *   anyMaker  count prompts made with any maker, installed here or not
  */
-export function remixSources(items = [], makers = [], { anyMaker = false } = {}) {
+export function remixSources(items = [], makers = [], { anyMaker = false, max = MAX_SOURCES } = {}) {
   const ok = new Map(makers.filter((m) => m && m.installed && (m.kind === 'image' || m.kind === 'video')).map((m) => [m.id, m.kind]));
   const seen = new Set();
   const out = [];
@@ -41,7 +41,7 @@ export function remixSources(items = [], makers = [], { anyMaker = false } = {})
     if (prompt.length < 3 || seen.has(prompt.toLowerCase())) continue;
     seen.add(prompt.toLowerCase());
     out.push({ id: it.id, kind: kind === 'image' ? 'picture' : 'clip', maker: it.maker, prompt, size: sizeOf(it.width, it.height), style: it.style || null, nsfw: Boolean(it.nsfw) });
-    if (out.length >= MAX_SOURCES) break;
+    if (out.length >= max) break;
   }
   return out;
 }

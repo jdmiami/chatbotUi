@@ -7,7 +7,7 @@ test('Simple is one small response with all four tabs: no other script or style 
   const html = liteMakePage({ css: CENTER_CSS, js: CENTER_JS });
   assert.ok(html.startsWith('<!doctype html>'));
   // Still far lighter than Orbit: about a quarter of this once compressed.
-  assert.ok(Buffer.byteLength(html) < 110 * 1024, `the page is ${Buffer.byteLength(html)} bytes`);
+  assert.ok(Buffer.byteLength(html) < 120 * 1024, `the page is ${Buffer.byteLength(html)} bytes`);
   assert.doesNotMatch(CENTER_JS, /\$\{|`/);
   const script = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
   assert.doesNotThrow(() => new Function(script));

@@ -334,3 +334,124 @@ test('your own writer: turned on when the line runs low, then it prewrites the w
   await lab.tick();
   assert.equal(own.length, rounds);
 });
+
+test('the Writer: your words steer every round, ruled-out words never get in, try and rewrite, and every round is remembered', async () => {
+  const studio = fakeStudio();
+  const asked = [];
+  let reply = [
+    'A lone astronaut in neon rain, a chrome umbrella, anamorphic',
+    'A lone astronaut eats noodles, a cigarette glowing, anamorphic',
+    'A lone astronaut on a rooftop, chrome visor, teal and orange',
+  ];
+  const saves = [];
+  const lab = createPromptLab({ studio, chat: async (m) => (asked.push(m), JSON.stringify({ prompts: reply })), log: quiet, save: (s) => saves.push(structuredClone(s)) });
+
+  await lab.configure({ enabled: false }); // nothing is made from the line meanwhile
+  await lab.configureWriter({ keywords: ['chrome, neon', 'Chrome', 'x'], never: ['cigarette'] });
+  let info = await lab.writerInfo();
+  assert.deepEqual(info.keywords, ['chrome', 'neon'], 'split on commas, no repeats, no one-letter words');
+  assert.deepEqual(info.never, ['cigarette']);
+  assert.equal(info.steer, true);
+  assert.ok(info.yours.length >= 3 && info.yours.every((y) => y.prompt && y.kind), 'your Make prompts');
+  assert.equal(info.writer, null, 'no writer machine on this one');
+
+  // A round: built around your words, and the one with a ruled-out word is dropped.
+  await lab.writeNow({ keep: true });
+  assert.match(asked.at(-1).user, /around these words of theirs[^\n]*chrome, neon/);
+  assert.match(asked.at(-1).user, /Never use these words: cigarette/);
+  let st = await lab.state();
+  assert.equal(st.queue.length, 2);
+  assert.ok(!st.queue.some((q) => /cigarette/.test(q.prompt)));
+  assert.deepEqual(st.queue[0].keywords, ['chrome', 'neon']);
+  assert.equal(st.queue[0].by, 'site');
+  assert.ok(st.queue[0].writtenAt);
+
+  // This round only, other words and a note; steering off means no words.
+  reply = ['A lone astronaut walks a velvet desert at dusk, anamorphic'];
+  await lab.writeNow({ keep: true, keywords: ['velvet'], note: 'make it slow' });
+  assert.match(asked.at(-1).user, /words of theirs[^\n]*velvet/);
+  assert.match(asked.at(-1).user, /Also: make it slow/);
+  await lab.configureWriter({ steer: false });
+  reply = ['A lone astronaut sleeps in a pod, soft light, anamorphic'];
+  await lab.writeNow({ keep: true });
+  assert.doesNotMatch(asked.at(-1).user, /words of theirs/);
+
+  // Try: written and shown, the line is untouched.
+  const before = (await lab.state()).queue.length;
+  reply = ['A lone astronaut tries chrome skates, anamorphic', 'A lone astronaut paints the moon, anamorphic'];
+  const tried = await lab.tryWrite({ keywords: ['chrome'], count: 2 });
+  assert.deepEqual(tried.prompts, reply);
+  assert.equal(tried.by, 'site');
+  assert.equal((await lab.state()).queue.length, before);
+  // ...and the ones you like go in as they are.
+  assert.equal(await lab.addPrompts({ prompts: [tried.prompts[0]], by: 'site' }), 1);
+  assert.equal(await lab.addPrompts({ prompts: ['My own exact prompt, a red door in fog'] }), 1);
+  st = await lab.state();
+  assert.equal(st.queue[0].by, 'you');
+  assert.equal(st.queue[0].prompt, 'My own exact prompt, a red door in fog');
+  assert.equal(st.queue[1].by, 'site');
+  await assert.rejects(lab.addPrompts({ prompts: ['a schoolgirl at night'] }), /./, 'never minors');
+
+  // Rewrite one in place, in your style, around a word.
+  const target = st.queue[2];
+  reply = ['A lone astronaut, rewritten, in a velvet storm, anamorphic'];
+  assert.equal(await lab.rewriteIdea(target.id, { keywords: ['velvet'], note: 'stormy' }), true);
+  assert.match(asked.at(-1).user, /Write this prompt again in their style[^\n]*/);
+  assert.match(asked.at(-1).user, /Write 1 new prompt/);
+  st = await lab.state();
+  assert.equal(st.queue[2].id, target.id, 'same place in the line');
+  assert.equal(st.queue[2].prompt, reply[0]);
+  assert.deepEqual(st.queue[2].keywords, ['velvet']);
+
+  // A round that gives nothing is remembered too.
+  reply = ['A lone astronaut lights a cigarette, anamorphic'];
+  await assert.rejects(lab.writeNow({ keep: true }), /nothing new/);
+  info = await lab.writerInfo();
+  assert.deepEqual(info.rounds.map((r) => r.what), ['round', 'rewrite', 'try', 'round', 'round', 'round']);
+  assert.equal(info.rounds[0].count, 0);
+  assert.match(info.rounds[0].error, /nothing new/);
+  assert.equal(info.rounds.at(-1).count, 2);
+  assert.equal(info.rounds.at(-1).hits, 2, 'both had your words');
+  assert.deepEqual(saves.at(-1).keywords, ['chrome', 'neon'], 'your words are saved with the Lab');
+  assert.equal(saves.at(-1).steer, false);
+});
+
+test('Writer routes: words, try, wake, rewrite and exact prompts', async () => {
+  const studio = fakeStudio();
+  let woke = 0;
+  const link = { async ready() { return false; }, async wake(o) { woke++; assert.equal(o.force, true); return true; }, status() { return { state: woke ? 'starting' : 'off', model: null }; }, async chat() { throw new Error('off'); } };
+  const lab = createPromptLab({ studio, chat: async () => JSON.stringify({ prompts: NEW }), writer: link, log: quiet });
+  const gate = createGate({ secret: SECRET, webui: 'http://127.0.0.1:9', ollama: 'http://127.0.0.1:9', allowedOrigins: 'https://site.example', siteUrl: 'https://site.example', status: async () => ({}), studio, lab }, quiet);
+  const port = await listen(gate);
+  const token = signJwt({ sub: 'jd', aud: 'orbit-ai', iss: 'rdp-web' }, SECRET, { expiresIn: 3600 });
+  const call = async (p, method = 'GET', body) => {
+    const r = await fetch(`http://127.0.0.1:${port}/_orbit/studio/lab${p}`, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: await r.json() };
+  };
+  try {
+    await call('', 'POST', { enabled: false });
+    let r = await call('/writer', 'POST', { keywords: ['neon', 'subway'], never: ['blood'] });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.keywords, ['neon', 'subway']);
+    assert.equal(r.body.writer.state, 'off');
+    r = await call('/writer/wake', 'POST', {});
+    assert.equal(r.status, 200);
+    assert.equal(r.body.writer.state, 'starting');
+    assert.equal(woke, 1);
+    r = await call('/writer/try', 'POST', { count: 2 });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.prompts.length, 2);
+    r = await call('/queue', 'POST', { prompts: [r.body.prompts[0]], by: 'site' });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.queue[0].prompt, NEW[0]);
+    assert.deepEqual(r.body.keywords, ['neon', 'subway']);
+    const qid = r.body.queue[0].id;
+    r = await call(`/queue/${qid}/rewrite`, 'POST', { keywords: ['rain'] });
+    assert.equal(r.status, 200);
+    assert.notEqual(r.body.queue.find((q) => q.id === qid).prompt, NEW[0]);
+    r = await call('/writer/nope', 'POST', {});
+    assert.equal(r.status, 404);
+  } finally {
+    gate.close();
+  }
+});

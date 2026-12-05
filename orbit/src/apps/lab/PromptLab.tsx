@@ -113,11 +113,14 @@ export function PromptLab({ ai, machineOn, isActive, onKept }: { ai: LocalAi; ma
           : `Learning from ${count(yours.pictures, 'picture prompt')} and ${count(yours.videos, 'video prompt')} of yours.`}
         {lab.writerReady === false ? ' The writer is not reachable from your machine right now.' : ''}
       </p>
-      {lab.writer && (
+      <div className="lab-writer-row">
         <p className="ai-muted" data-testid="lab-writer">
-          {writerLine(lab.writer)}
+          {lab.writer ? writerLine(lab.writer) : 'The writer writes new prompts in your style, a round at a time.'}
         </p>
-      )}
+        <button type="button" className="btn small" onClick={() => launch('writer')}>
+          <Icon name="pencil" size={14} /> Open the Writer
+        </button>
+      </div>
       {lab.makers && (
         <p className="ai-muted" data-testid="lab-makers">
           {makersLine(lab)}
