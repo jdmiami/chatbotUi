@@ -38,7 +38,7 @@ export function useVisualViewport() {
         if (!keyboardOpen && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
         root.style.setProperty('--app-height', `${Math.round(height)}px`);
         root.style.setProperty('--vv-offset-top', `${Math.round(offsetTop)}px`);
-        root.style.setProperty('--keyboard-inset', `${Math.round(keyboard + covered)}px`);
+        root.style.setProperty('--keyboard-inset', `${keyboardOpen ? Math.round(keyboard + covered) : 0}px`);
         setViewport({
           width: Math.round(window.innerWidth),
           height: Math.round(height),
