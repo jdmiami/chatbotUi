@@ -33,6 +33,12 @@ const MAX_ROUNDS = 10;
 /** With fewer video prompts of yours than this, your picture prompts teach the writer your style too. */
 const FEW = 4;
 const MAKER_KIND = { picture: 'image', clip: 'video' };
+/** Your words for the writer: the most of each list, and the longest one. */
+const MAX_WORDS = 30;
+/** The writing rounds remembered for the Writer's history. */
+const MAX_LOG = 40;
+/** Your Make prompts the Writer shows you (the writer learns from the newest of them). */
+const MAX_YOURS = 500;
 
 export const WRITER_SYSTEM =
   'You write prompts for an AI picture or video maker, in the exact style of one creator. You are shown their own prompts. ' +
@@ -44,15 +50,43 @@ export const WRITER_SYSTEM =
 
 const clean = (s, max = 1500) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-/** The writer's request: `count` new prompts for pictures or videos, from `examples` (your own). */
-export function writerMessages({ kind, examples, count = BATCH, avoid = [], focus = '' }) {
+/** A list of your words: trimmed, no repeats (any case), at most `max`. Commas split one entry into several. */
+export function cleanWords(list, max = MAX_WORDS) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of (Array.isArray(list) ? list : [list]).flatMap((w) => String(w ?? '').split(/[,\n]/))) {
+    const w = clean(raw, 60).replace(/^["'“”]+|["'“”]+$/g, '');
+    if (w.length < 2 || seen.has(w.toLowerCase())) continue;
+    seen.add(w.toLowerCase());
+    out.push(w);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Whether `text` has `word` (or phrase) as a whole word, any case. */
+export const hasWord = (text, word) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(String(word))}(?=$|[^\\p{L}\\p{N}])`, 'iu').test(String(text ?? ''));
+
+/**
+ * The writer's request: `count` new prompts for pictures or videos, from `examples` (your own).
+ *   keywords  your words to build the scenes around
+ *   never     words it must never use
+ *   note      anything else you asked for this round
+ *   rewrite   one prompt to write again in your style (then one prompt is asked for)
+ */
+export function writerMessages({ kind, examples, count = BATCH, avoid = [], focus = '', keywords = [], never = [], note = '', rewrite = '' }) {
   const what = kind === 'clip' ? `${CLIP_SECONDS}-second videos` : 'pictures';
   const user =
     `Their prompts for ${what}:\n` +
     examples.map((p, i) => `${i + 1}. ${p}`).join('\n') +
     (focus ? `\n\nBuild every new one on this prompt of theirs (same subject, new scenes): ${focus}` : '') +
-    (avoid.length ? `\n\nAlready written, don't repeat: ${avoid.join(' | ')}` : '') +
-    `\n\nWrite ${count} new prompts for ${what}.`;
+    (rewrite ? `\n\nWrite this prompt again in their style: the same idea, fresh wording and details: ${rewrite}` : '') +
+    (keywords.length ? `\n\nBuild ${rewrite ? 'it' : 'every scene'} around these words of theirs (work at least one into ${rewrite ? 'it' : 'each prompt'}, naturally): ${keywords.join(', ')}` : '') +
+    (never.length ? `\n\nNever use these words: ${never.join(', ')}` : '') +
+    (note ? `\n\nAlso: ${note}` : '') +
+    (avoid.length && !rewrite ? `\n\nAlready written, don't repeat: ${avoid.join(' | ')}` : '') +
+    (rewrite ? `\n\nWrite 1 new prompt for ${what}.` : `\n\nWrite ${count} new prompts for ${what}.`);
   return { system: WRITER_SYSTEM, user };
 }
 
@@ -96,7 +130,9 @@ export function createPromptLab(o) {
   const { studio, log = console, now = Date.now } = o;
   const maxPerHour = o.maxPerHour ?? 60;
   // Videos by default: the Lab always has videos waiting to be made.
-  let saved = { enabled: true, mix: 'videos', mixChosen: false, queue: [], records: [], making: null };
+  // keywords: your words every round builds its scenes around (steer: on); never: words it must never use;
+  // rounds: what each writing round did, for the Writer's history.
+  let saved = { enabled: true, mix: 'videos', mixChosen: false, queue: [], records: [], making: null, keywords: [], never: [], steer: true, rounds: [] };
   let loaded = false;
   let current = null; // { jobId, idea, startedAt }
   let ticking = null; // the step running now (a promise)
@@ -129,6 +165,10 @@ export function createPromptLab(o) {
           queue: Array.isArray(s.queue) ? s.queue.filter((q) => q?.prompt && (q.kind === 'picture' || q.kind === 'clip')).slice(0, QUEUE_MAX) : [],
           records: Array.isArray(s.records) ? s.records.filter((r) => r?.id && r.prompt).map((r) => ({ ...r, prompt: String(r.prompt) })) : [],
           making: null,
+          keywords: cleanWords(s.keywords),
+          never: cleanWords(s.never),
+          steer: s.steer !== false,
+          rounds: Array.isArray(s.rounds) ? s.rounds.filter((r) => r && r.at).slice(-MAX_LOG) : [],
         };
         // One being made when the machine stopped: its job is gone, so it is made again first.
         if (s.making?.idea?.prompt) saved.queue.unshift(s.making.idea);
@@ -145,7 +185,7 @@ export function createPromptLab(o) {
     try {
       const [items, makers] = await Promise.all([studio.items(1000), studio.makers ? studio.makers() : []]);
       makerList = makers;
-      sources = remixSources(items, makers, { anyMaker: true });
+      sources = remixSources(items, makers, { anyMaker: true, max: MAX_YOURS });
     } catch (err) {
       log.warn?.(`[lab] could not read your prompts: ${err.message}`);
     }
@@ -190,11 +230,20 @@ export function createPromptLab(o) {
   const noMaker = (mix) =>
     Object.assign(new Error(`Load a ${mix === 'pictures' ? 'picture' : mix === 'videos' ? 'video' : 'picture or video'} maker in Make first: the Lab makes with the makers loaded on your machine.`), { status: 409 });
 
+  /** Your words for a round: the ones given, else your saved ones while they steer every round. */
+  const wordsFor = (keywords) => (keywords !== undefined ? cleanWords(keywords) : saved.steer ? saved.keywords : []);
+
+  /** Remember what a round did (the Writer's history). */
+  function logRound(r) {
+    saved.rounds.push({ at: new Date(now()).toISOString(), ...r });
+    saved.rounds = saved.rounds.slice(-MAX_LOG);
+  }
+
   /**
-   * One writing round: `count` new prompts in your style. `focus`: one prompt of yours to build them
-   * all on (Multiply). New ones go to the back of the line, or the front with `first`.
+   * Have the writer write: `count` new prompts in your style (or one: `rewrite`), checked and without
+   * repeats, not yet in the line. -> { prompts, kind, by: 'own' | 'site', ms, keywords }
    */
-  async function write({ kind, focus = '', count, first = false, own } = {}) {
+  async function compose({ kind, focus = '', count, own, keywords, note = '', rewrite = '', what = 'round' } = {}) {
     // Your own writer when it is up; else the site's.
     own ??= o.writer ? await o.writer.ready().catch(() => false) : false;
     const chat = own ? (args) => o.writer.chat({ ...args, json: true }) : o.chat;
@@ -207,20 +256,45 @@ export function createPromptLab(o) {
     // prompts too (it turns them into moving shots).
     let like = sources.filter((s) => s.kind === kind);
     if (kind === 'clip' && like.length < FEW) like = like.concat(sources.filter((s) => s.kind === 'picture'));
-    if (!like.length && !focus) throw Object.assign(new Error('Make a few pictures or videos in Make first: the Lab writes in the style of your own prompts.'), { status: 409 });
-    const examples = (like.length ? like : [{ prompt: focus }]).slice(0, own ? WRITER_EXAMPLES : EXAMPLES).map((s) => s.prompt);
+    const base = focus || rewrite;
+    if (!like.length && !base) throw Object.assign(new Error('Make a few pictures or videos in Make first: the Lab writes in the style of your own prompts.'), { status: 409 });
+    const examples = (like.length ? like : [{ prompt: base }]).slice(0, own ? WRITER_EXAMPLES : EXAMPLES).map((s) => s.prompt);
     const avoid = [...saved.queue, ...saved.records.slice(-12)].map((q) => q.prompt.slice(0, 90)).slice(own ? -40 : -16);
-    const text = await chat({ ...writerMessages({ kind, examples, count, avoid, focus }), temperature: 1 });
-    const seen = new Set([...examples, ...saved.queue.map((q) => q.prompt)].map((p) => p.toLowerCase()));
-    const fresh = [];
-    for (const p of parsePrompts(text)) {
-      if (seen.has(p.toLowerCase()) || !promptOk(p)) continue;
-      seen.add(p.toLowerCase());
-      // The maker is picked when it is made: the one you used last by then.
-      fresh.push({ id: id(), prompt: p, kind, writtenAt: new Date(now()).toISOString(), ...(own ? { by: 'own' } : {}), ...(focus ? { from: focus.slice(0, 200) } : {}) });
-      if (fresh.length >= count) break;
+    const words = wordsFor(keywords);
+    const never = saved.never;
+    const by = own ? 'own' : 'site';
+    const started = now();
+    let fresh = [];
+    try {
+      const text = await chat({ ...writerMessages({ kind, examples, count, avoid, focus, keywords: words, never, note: clean(note, 400), rewrite }), temperature: 1 });
+      const seen = new Set([...examples, ...saved.queue.map((q) => q.prompt)].map((p) => p.toLowerCase()));
+      for (const p of parsePrompts(text)) {
+        // Never past the line, never minors, never one of the words you ruled out.
+        if (seen.has(p.toLowerCase()) || !promptOk(p) || never.some((w) => hasWord(p, w))) continue;
+        seen.add(p.toLowerCase());
+        fresh.push(p);
+        if (fresh.length >= (rewrite ? 1 : count)) break;
+      }
+      if (!fresh.length) throw Object.assign(new Error('The writer gave nothing new this time. Try again.'), { status: 502 });
+    } catch (err) {
+      logRound({ by, kind, what, count: 0, ms: now() - started, ...(words.length ? { keywords: words } : {}), error: String(err.message).slice(0, 200) });
+      await persist();
+      throw err;
     }
-    if (!fresh.length) throw Object.assign(new Error('The writer gave nothing new this time. Try again.'), { status: 502 });
+    const ms = now() - started;
+    const hits = fresh.filter((p) => words.some((w) => hasWord(p, w))).length;
+    logRound({ by, kind, what, count: fresh.length, ms, ...(words.length ? { keywords: words, hits } : {}) });
+    return { prompts: fresh, kind, by, ms, keywords: words };
+  }
+
+  /**
+   * One writing round: `count` new prompts in your style. `focus`: one prompt of yours to build them
+   * all on (Multiply). New ones go to the back of the line, or the front with `first`.
+   */
+  async function write({ kind, focus = '', count, first = false, own, keywords, note } = {}) {
+    const r = await compose({ kind, focus, count, own, keywords, note, what: focus ? 'multiply' : 'round' });
+    // The maker is picked when it is made: the one you used last by then.
+    const fresh = r.prompts.map((p) => ({ id: id(), prompt: p, kind: r.kind, writtenAt: new Date(now()).toISOString(), by: r.by, ...(r.keywords.length ? { keywords: r.keywords } : {}), ...(focus ? { from: focus.slice(0, 200) } : {}) }));
     if (first) saved.queue.unshift(...fresh);
     else saved.queue.push(...fresh);
     saved.queue = saved.queue.slice(0, QUEUE_MAX);
@@ -376,7 +450,11 @@ export function createPromptLab(o) {
           return [k, m ? { id: m.id, name: m.name || m.id } : null];
         })),
         making: current ? { prompt: current.idea.prompt, kind: current.idea.kind, maker: current.idea.maker, makerName: makerList.find((m) => m.id === current.idea.maker)?.name, job: studio.job(current.jobId) } : null,
-        queue: saved.queue.map(({ id: qid, prompt, kind, from, by }) => ({ id: qid, prompt, kind, maker: makerFor(kind)?.id ?? null, ...(from ? { from } : {}), ...(by ? { by } : {}) })),
+        queue: saved.queue.map(({ id: qid, prompt, kind, from, by, keywords, writtenAt }) => ({ id: qid, prompt, kind, maker: makerFor(kind)?.id ?? null, ...(from ? { from } : {}), ...(by ? { by } : {}), ...(keywords?.length ? { keywords } : {}), ...(writtenAt ? { writtenAt } : {}) })),
+        // Your words for the writer (the Writer app sets them).
+        keywords: saved.keywords,
+        never: saved.never,
+        steer: saved.steer,
         madeLastHour: madeLastHour(),
         maxPerHour,
         lastError,
@@ -404,15 +482,98 @@ export function createPromptLab(o) {
       if (had) await persist();
       return had;
     },
-    /** Write a fresh round now (waits for it). The ones waiting are replaced unless `keep`. */
-    async writeNow({ keep = false } = {}) {
+    /**
+     * Write a fresh round now (waits for it). The ones waiting are replaced unless `keep`.
+     * { keywords?, note?, count? (1-20), kind? }: words for this round only, anything else to ask for.
+     */
+    async writeNow({ keep = false, keywords, note, count, kind } = {}) {
       await ensureLoaded();
       await refreshSources(true);
-      if (!keep) saved.queue = [];
       if (writing) await writing;
-      const n = await write({ first: true });
+      if (!keep) saved.queue = [];
+      const n = await write({ first: true, keywords, note, ...(count ? { count: Math.max(1, Math.min(20, Number(count) || BATCH)) } : {}), ...(kind === 'clip' || kind === 'picture' ? { kind } : {}) });
       lastError = null;
       return n;
+    },
+    /**
+     * For the Writer: your own writer (off, starting or ready), your words, what each round did, and
+     * your Make prompts (newest first), which the writer learns your style from.
+     */
+    async writerInfo() {
+      await ensureLoaded();
+      await refreshSources();
+      return {
+        writer: o.writer ? o.writer.status() : null,
+        siteWriter: Boolean(o.chat),
+        writing: Boolean(writing),
+        keywords: saved.keywords,
+        never: saved.never,
+        steer: saved.steer,
+        rounds: [...saved.rounds].reverse(),
+        queued: saved.queue.length,
+        queueMax: QUEUE_MAX,
+        refill: REFILL,
+        learnsFrom: { own: WRITER_EXAMPLES, site: EXAMPLES },
+        yours: sources.map(({ id: sid, prompt, kind, maker }) => ({ id: sid, prompt, kind, maker: maker || null })),
+      };
+    },
+    /** { keywords?, never?, steer? }: your words, words never to use, and whether every round builds on your words. */
+    async configureWriter({ keywords, never, steer } = {}) {
+      await ensureLoaded();
+      if (keywords !== undefined) saved.keywords = cleanWords(keywords);
+      if (never !== undefined) saved.never = cleanWords(never);
+      if (typeof steer === 'boolean') saved.steer = steer;
+      await persist();
+    },
+    /** Turn your own writer on now (it turns itself off once the line is full and nothing is asked of it). */
+    async wakeWriter() {
+      await ensureLoaded();
+      if (!o.writer) throw fail('Your own writer is not set up on this machine.', 409);
+      if (await o.writer.ready().catch(() => false)) return true;
+      return o.writer.wake({ force: true });
+    },
+    /**
+     * Try the writer: { kind?, keywords?, note?, count? (1-10) } -> { prompts, kind, by, ms } without
+     * touching the line, to see how it writes. Add the ones you like with addPrompts.
+     */
+    async tryWrite({ kind, keywords, note, count } = {}) {
+      await ensureLoaded();
+      await refreshSources(true);
+      const r = await compose({ kind: kind === 'clip' || kind === 'picture' ? kind : undefined, keywords, note, count: Math.max(1, Math.min(10, Number(count) || 3)), what: 'try' });
+      await persist();
+      return r;
+    },
+    /** Write one prompt in the line again, in your style: { keywords?, note? }. */
+    async rewriteIdea(qid, { keywords, note } = {}) {
+      await ensureLoaded();
+      const i = find(qid);
+      if (i < 0) return false;
+      const q = saved.queue[i];
+      const r = await compose({ kind: q.kind, rewrite: q.prompt, keywords, note, count: 1, what: 'rewrite' });
+      // It may have moved while the writer wrote.
+      const j = find(qid);
+      if (j < 0) return false;
+      saved.queue[j] = { ...saved.queue[j], prompt: r.prompts[0], by: r.by, writtenAt: new Date(now()).toISOString(), ...(r.keywords.length ? { keywords: r.keywords } : {}) };
+      if (!r.keywords.length) delete saved.queue[j].keywords;
+      lastError = null;
+      await persist();
+      return true;
+    },
+    /** Put prompts in the line exactly as written (yours, or ones the writer tried: by): { prompts, kind?, first?, by? }. */
+    async addPrompts({ prompts, kind, first = true, by } = {}) {
+      await ensureLoaded();
+      const k = kind === 'clip' || kind === 'picture' ? kind : saved.mix === 'pictures' ? 'picture' : 'clip';
+      const have = new Set(saved.queue.map((q) => q.prompt.toLowerCase()));
+      const list = (Array.isArray(prompts) ? prompts : [prompts]).map((p) => clean(p)).filter((p) => p.length >= 3 && !have.has(p.toLowerCase()));
+      if (list.some((p) => !promptOk(p))) throw fail(BLOCKED_MESSAGE, 422);
+      const items = list.slice(0, 20).map((p) => ({ id: id(), prompt: p, kind: k, writtenAt: new Date(now()).toISOString(), by: by === 'own' || by === 'site' ? by : 'you' }));
+      if (!items.length) return 0;
+      if (first) saved.queue.unshift(...items);
+      else saved.queue.push(...items);
+      saved.queue = saved.queue.slice(0, QUEUE_MAX);
+      await persist();
+      void tick();
+      return items.length;
     },
     /**
      * Multiply one prompt: { prompt, count? } writes `count` (default 6) new ones built on it, in your

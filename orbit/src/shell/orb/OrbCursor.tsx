@@ -89,6 +89,7 @@ const APP_NAME: Record<AppId, string> = {
   store: 'Store',
   soreal: 'soReal',
   lab: 'Lab',
+  writer: 'Writer',
   gallery: 'Gallery',
   simple: 'Simple',
   stats: 'Stats',

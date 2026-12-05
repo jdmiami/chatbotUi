@@ -152,8 +152,62 @@ export interface LabIdea {
   size?: string;
   /** Multiply: the prompt of yours it was built on. */
   from?: string;
-  /** 'own': written by your own prompt writer. */
-  by?: 'own';
+  /** Who wrote it: 'own' your own prompt writer, 'site' the site's writer, 'you' you. */
+  by?: 'own' | 'site' | 'you';
+  /** Your words it was written around. */
+  keywords?: string[];
+  writtenAt?: string;
+}
+/** Your own prompt writer machine: off, starting (asked at askedAt) or ready. */
+export interface LabWriterStatus {
+  state: 'off' | 'starting' | 'ready';
+  model?: string | null;
+  error?: string;
+  askedAt?: string;
+  /** The GPU it runs on and its price an hour (known once the site started it). */
+  gpu?: string | null;
+  pricePerHour?: number | null;
+}
+/** One writing round, for the Writer's history. */
+export interface WriterRound {
+  at: string;
+  by: 'own' | 'site';
+  kind: 'picture' | 'clip';
+  /** round: the Lab's own; multiply, try, rewrite: one you asked for. */
+  what: 'round' | 'multiply' | 'try' | 'rewrite';
+  count: number;
+  ms: number;
+  keywords?: string[];
+  /** How many of the new prompts have one of your words. */
+  hits?: number;
+  error?: string;
+}
+/** The Writer: your own writer, your words, its rounds and your Make prompts. */
+export interface WriterInfo {
+  writer: LabWriterStatus | null;
+  /** The site's writer can be reached (it fills in while yours is off). */
+  siteWriter: boolean;
+  writing: boolean;
+  keywords: string[];
+  never: string[];
+  /** Every round builds its scenes around your words. */
+  steer: boolean;
+  rounds: WriterRound[];
+  queued: number;
+  queueMax: number;
+  refill: number;
+  /** How many of your prompts each writer is shown a round. */
+  learnsFrom?: { own: number; site: number };
+  /** Your own Make prompts, newest first. */
+  yours: { id: string; prompt: string; kind: 'picture' | 'clip'; maker: string | null }[];
+}
+/** What a try wrote (not in the line). */
+export interface WriterTry {
+  prompts: string[];
+  kind: 'picture' | 'clip';
+  by: 'own' | 'site';
+  ms: number;
+  keywords: string[];
 }
 /** What the Lab makes: both (as you make them), only pictures, or only videos. */
 export type LabMix = 'both' | 'pictures' | 'videos';
@@ -165,7 +219,11 @@ export interface MemeLabState {
   /** A writer can be reached (your own, or NVIDIA through the site). */
   writerReady?: boolean;
   /** Your own prompt writer (an uncensored model on its own small GPU): off, starting or ready. Older machines don't say. */
-  writer?: { state: 'off' | 'starting' | 'ready'; model?: string | null; error?: string };
+  writer?: LabWriterStatus;
+  /** Your words for the writer (set in the Writer). */
+  keywords?: string[];
+  never?: string[];
+  steer?: boolean;
   /** A round of new prompts is being written now. */
   writing?: boolean;
   /** How many of your own Make prompts it writes from. */
@@ -869,8 +927,8 @@ export class LocalAi {
   }
 
   /** Write a fresh round of prompts in your style now (replaces the ones waiting). */
-  async writeLab(): Promise<MemeLabState> {
-    return this.labAbsolute(await this.studioCall<MemeLabState>('/_orbit/studio/lab/write', { method: 'POST', body: '{}' }));
+  async writeLab(opts: { keep?: boolean; keywords?: string[]; note?: string; count?: number; kind?: 'picture' | 'clip' } = {}): Promise<MemeLabState> {
+    return this.labAbsolute(await this.studioCall<MemeLabState>('/_orbit/studio/lab/write', { method: 'POST', body: JSON.stringify(opts) }));
   }
 
   /** Stop the one being made now. */
@@ -889,6 +947,37 @@ export class LocalAi {
 
   async makeLabIdeaNext(id: string): Promise<MemeLabState> {
     return this.labAbsolute(await this.studioCall<MemeLabState>(`/_orbit/studio/lab/queue/${encodeURIComponent(id)}/next`, { method: 'POST', body: '{}' }));
+  }
+
+  /** Write one prompt in the line again, in your style, around your words. */
+  async rewriteLabIdea(id: string, opts: { keywords?: string[]; note?: string } = {}): Promise<MemeLabState> {
+    return this.labAbsolute(await this.studioCall<MemeLabState>(`/_orbit/studio/lab/queue/${encodeURIComponent(id)}/rewrite`, { method: 'POST', body: JSON.stringify(opts) }));
+  }
+
+  /** Put prompts in the line exactly as written (made next). */
+  async addLabPrompts(opts: { prompts: string[]; kind?: 'picture' | 'clip'; by?: 'own' | 'site' }): Promise<MemeLabState> {
+    return this.labAbsolute(await this.studioCall<MemeLabState>('/_orbit/studio/lab/queue', { method: 'POST', body: JSON.stringify(opts) }));
+  }
+
+  // ---- the Writer (the Lab's prompt writer)
+
+  async writerInfo(): Promise<WriterInfo> {
+    return this.studioCall<WriterInfo>('/_orbit/studio/lab/writer');
+  }
+
+  /** Your words: built around, never used, and whether every round uses them. */
+  async setWriterWords(words: { keywords?: string[]; never?: string[]; steer?: boolean }): Promise<WriterInfo> {
+    return this.studioCall<WriterInfo>('/_orbit/studio/lab/writer', { method: 'POST', body: JSON.stringify(words) });
+  }
+
+  /** Turn your own writer on now. */
+  async wakeWriter(): Promise<WriterInfo> {
+    return this.studioCall<WriterInfo>('/_orbit/studio/lab/writer/wake', { method: 'POST', body: '{}' });
+  }
+
+  /** Have the writer write a few to look at, without touching the line. */
+  async tryWriter(opts: { kind?: 'picture' | 'clip'; keywords?: string[]; note?: string; count?: number } = {}): Promise<WriterTry> {
+    return this.studioCall<WriterTry>('/_orbit/studio/lab/writer/try', { method: 'POST', body: JSON.stringify(opts) });
   }
 
   async removeLabIdea(id: string): Promise<MemeLabState> {

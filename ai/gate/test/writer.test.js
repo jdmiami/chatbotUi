@@ -121,7 +121,7 @@ test('the link: finds the writer in R2, writes with it, and asks the site to tur
   notes.set(WRITER_KEY, { name: 'orbit-ai-writer', url: 'https://abc-def.trycloudflare.com', at: new Date(t).toISOString() });
   t += 30_000;
   assert.equal(await link.ready(), true);
-  assert.deepEqual(link.status(), { state: 'ready', model: 'heretic' });
+  assert.deepEqual(link.status(), { state: 'ready', model: 'heretic', gpu: 'RTX 3090', pricePerHour: 0.2 });
   assert.equal(await link.chat({ system: 's', user: 'hello', json: true }), '{"prompts":["hello"]}');
   assert.equal(JSON.parse(seen.at(-1).init.body).json, true);
 });

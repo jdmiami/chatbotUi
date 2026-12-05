@@ -16,6 +16,7 @@ export type ArtId =
   | 'store'
   | 'soreal'
   | 'lab'
+  | 'writer'
   | 'gallery'
   | 'simple'
   | 'stats'
@@ -36,6 +37,7 @@ const TILES: Record<ArtId, [string, string, string?]> = {
   store: ['#f5c16c', '#d9663a', '#6d2a5c'],
   soreal: ['#ff6a6a', '#c2185b', '#4a148c'],
   lab: ['#ffd36b', '#ff7a59', '#8a2be2'],
+  writer: ['#f2c14e', '#7a4a24'],
   gallery: ['#7fd3ff', '#3a6df0', '#2b1b6e'],
   simple: ['#8b9cff', '#3b3f8f', '#141533'],
   stats: ['#7ee0b5', '#1f8a70', '#12355b'],
@@ -97,6 +99,17 @@ function Glyph({ id, uid }: { id: ArtId; uid: string }) {
           <path d="M36 62h28l4 8a3 3 0 0 1-2.7 4H34.7a3 3 0 0 1-2.7-4z" fill="#fff6c9" />
           <circle cx="46" cy="55" r="3" fill={INK} />
           <circle cx="56" cy="50" r="2" fill={INK} />
+        </g>
+      );
+    case 'writer':
+      // A pen nib over a written line, one word lit up: the Lab's prompt writer.
+      return (
+        <g>
+          <path d="M24 74h22" stroke={INK} strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+          <rect x="50" y="69" width="22" height="10" rx="3" fill="#fff1b8" />
+          <path d="M44 58 66 22a6 6 0 0 1 9 1l2 3a6 6 0 0 1-1 8L50 62z" fill={INK} />
+          <path d="M44 58l6 4-9 6z" fill="#fff1b8" />
+          <circle cx="68" cy="30" r="2.5" fill="#7a4a24" />
         </g>
       );
     case 'simple':

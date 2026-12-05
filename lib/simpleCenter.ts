@@ -9,6 +9,18 @@
 
 export const CENTER_CSS = String.raw`
 .tabs{display:flex;gap:4px;margin:10px 0 0;overflow-x:auto;scrollbar-width:none}
+.words{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:14px}
+.words .row{gap:6px}
+.kw{min-height:40px;padding:8px 12px}
+.kw.no{text-decoration:line-through;border-style:dashed}
+mark.hl{color:inherit;background:rgba(246,201,69,.3);box-shadow:inset 0 -2px 0 #f6c945;border-radius:3px;padding:0 2px}
+mark.hl[data-k='1']{background:rgba(94,198,242,.3);box-shadow:inset 0 -2px 0 #5ec6f2}
+mark.hl[data-k='2']{background:rgba(242,120,154,.3);box-shadow:inset 0 -2px 0 #f2789a}
+mark.hl[data-k='3']{background:rgba(126,217,155,.3);box-shadow:inset 0 -2px 0 #7ed99b}
+mark.hl[data-k='4']{background:rgba(181,156,255,.3);box-shadow:inset 0 -2px 0 #b59cff}
+mark.hl[data-k='5']{background:rgba(255,157,92,.3);box-shadow:inset 0 -2px 0 #ff9d5c}
+.words .add{display:flex;gap:8px;margin-top:8px}
+.words .add input{flex:1;min-width:0}
 .tabs a{flex:1 0 auto;text-align:center;color:var(--ink3);text-decoration:none;font:600 13px/1 var(--ui);letter-spacing:.06em;padding:11px 12px;border-radius:999px;min-height:40px}
 .tabs a[aria-current=page]{background:#1c1d33;color:var(--ink)}
 .msgs{display:flex;flex-direction:column;gap:10px;margin:12px 0}
@@ -101,6 +113,38 @@ export const CENTER_JS = String.raw`
     try { history.replaceState(null, '', '#lab'); } catch (e) {}
     return labDo('/queue', { prompt: prompt, count: count || 6 }, 'POST', 'multiply');
   }
+  // Your words (the Writer): every round is built around them, and they light up in the line.
+  function hl(text, words) {
+    var list = (words || []).filter(Boolean).slice().sort(function (a, b) { return b.length - a.length; });
+    if (!list.length) return esc(text);
+    var re = new RegExp('(^|[^\\p{L}\\p{N}])(' + list.map(function (w) { return w.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&'); }).join('|') + ')(?=$|[^\\p{L}\\p{N}])', 'giu');
+    var out = '', last = 0, m, str = String(text);
+    while ((m = re.exec(str))) {
+      var at = m.index + m[1].length;
+      var k = (words || []).map(function (w) { return w.toLowerCase(); }).indexOf(m[2].toLowerCase());
+      out += esc(str.slice(last, at)) + '<mark class="hl" data-k="' + (k % 6) + '">' + esc(m[2]) + '</mark>';
+      last = at + m[2].length;
+      if (m[0].length === 0) re.lastIndex++;
+    }
+    return out + esc(str.slice(last));
+  }
+  function wordsPane(L) {
+    var kw = L.keywords || [], no = L.never || [];
+    var link = embedded ? 'The full Writer (test it, rewrite, your most-used words) is in Orbit’s index.' : '<a href="/orbit?open=writer">Open the full Writer in Orbit</a>: test it, rewrite prompts, see the words you use most.';
+    return '<div class="words" aria-label="Your words"><p class="kick">Your words</p><p class="note">Every round is built around these words, and they light up below. ' + link + '</p>' +
+      '<div class="row">' + (kw.length ? kw.map(function (w, i) { return '<button class="chip kw" data-kwdel="' + esc(w) + '" aria-label="Remove ' + esc(w) + '"><mark class="hl" data-k="' + (i % 6) + '">' + esc(w) + '</mark> ×</button>'; }).join('') : '<span class="note">None yet.</span>') + '</div>' +
+      '<div class="add"><input type="text" id="kwin" placeholder="Add words, like: neon, rooftop" aria-label="Words to build scenes around" autocomplete="off"><button class="btn s" data-do="kwadd">Add</button></div>' +
+      '<p class="kick" style="margin-top:12px">Never use</p><div class="row">' + (no.length ? no.map(function (w) { return '<button class="chip kw no" data-nvdel="' + esc(w) + '" aria-label="Remove ' + esc(w) + '">' + esc(w) + ' ×</button>'; }).join('') : '<span class="note">None.</span>') + '</div>' +
+      '<div class="add"><input type="text" id="nvin" placeholder="Words the writer must leave out" aria-label="Words never to use" autocomplete="off"><button class="btn s" data-do="nvadd">Add</button></div></div>';
+  }
+  function splitTyped(v, have) {
+    var seen = {}; (have || []).forEach(function (w) { seen[w.toLowerCase()] = 1; });
+    return String(v || '').split(/[,\n]/).map(function (w) { return w.trim(); }).filter(function (w) { if (w.length < 2 || seen[w.toLowerCase()]) return false; seen[w.toLowerCase()] = 1; return true; });
+  }
+  function setWords(body) {
+    S.busy = 'words'; draw();
+    return machine('/_orbit/studio/lab/writer', { method: 'POST', body: body }).then(function () { return loadLab(); }).catch(function (err) { S.labErr = /404/.test(err.message) ? 'Your AI machine is on an older version. Your words arrive the next time it starts.' : err.message; }).then(function () { S.busy = ''; draw(); });
+  }
   function labPane() {
     var head = '<p class="kick">Lab</p><h1>Your prompts, multiplied</h1><p class="dek">It runs on its own while your machine is on: the writer reads the prompts you wrote in Make and keeps writing new ones in the same style, and your machine makes them with the maker you used last. It steps aside whenever you make something, then carries on.</p>';
     if (!on()) return head + needOn('The Lab');
@@ -111,7 +155,7 @@ export const CENTER_JS = String.raw`
     var making = L.making ? '<div class="scene" role="status" aria-label="Making now"><p>' + esc(L.making.prompt) + '</p><p class="note">' + (L.making.kind === 'clip' ? '5-second video' : 'Picture') + (L.making.job ? ' · ' + (L.making.job.status === 'queued' ? 'waiting for the maker' : Math.round(L.making.job.progress || 0) + '%') : '') + '</p><div class="prog"><span style="width:' + ((L.making.job && L.making.job.progress) || 0) + '%"></span></div><div class="acts"><button class="btn s" data-do="labskip">Skip</button></div></div>'
       : '<p class="note">' + (L.writing ? 'Writing new prompts in your style…' : L.enabled ? 'The next one starts as soon as the machine is free.' : 'The Lab is off.') + ' ' + (L.madeLastHour || 0) + ' made in the last hour.</p>';
     var queue = (L.queue || []).map(function (q, i) {
-      return '<div class="lab-q"><p>' + esc(q.prompt) + '</p><small>' + (q.kind === 'clip' ? '5-second video' : 'Picture') + (q.from ? ' · from your prompt' : ' · in your style') + '</small><div class="acts">' + (i ? '<button class="btn s" data-labnext="' + esc(q.id) + '">Make next</button>' : '') + '<button class="btn s" data-labdrop="' + esc(q.id) + '">Drop</button></div></div>';
+      return '<div class="lab-q"><p>' + hl(q.prompt, L.keywords) + '</p><small>' + (q.kind === 'clip' ? '5-second video' : 'Picture') + (q.by === 'own' ? ' · your writer' : q.by === 'you' ? ' · yours' : '') + (q.from ? ' · from your prompt' : ' · in your style') + '</small><div class="acts">' + (i ? '<button class="btn s" data-labnext="' + esc(q.id) + '">Make next</button>' : '') + '<button class="btn s" data-labre="' + esc(q.id) + '"' + (S.busy === 're' + q.id ? ' disabled' : '') + '>' + (S.busy === 're' + q.id ? 'Rewriting…' : 'Rewrite') + '</button><button class="btn s" data-labdrop="' + esc(q.id) + '">Drop</button></div></div>';
     }).join('');
     var made = (L.records || []).filter(function (r) { return r && r.id; });
     return head +
@@ -119,6 +163,7 @@ export const CENTER_JS = String.raw`
       '<div class="seg" role="group" aria-label="What the Lab makes">' + [['both', 'Both'], ['pictures', 'Pictures'], ['videos', 'Videos']].map(function (m) { return chip('data-labmix', m[0], L.mix || 'videos', m[1]); }).join('') + '</div>' +
       '<p class="note" data-testid="lab-yours">' + (none ? 'Make a few pictures or videos in Make first: the Lab writes in the style of your own prompts.' : 'Learning from ' + y.pictures + ' picture and ' + y.videos + ' video prompts of yours.') + '</p>' +
       (L.makers ? '<p class="note" data-testid="lab-makers">' + esc(labMakers(L)) + '</p>' : '') +
+      (Array.isArray(L.keywords) ? wordsPane(L) : '') +
       (S.labErr || L.lastError ? '<p class="note bad">' + esc(S.labErr || ('Last try: ' + L.lastError)) + '</p>' : '') +
       '<label class="f" for="labseed">Multiply one prompt</label><textarea id="labseed" style="min-height:80px" placeholder="Paste one of your prompts: 6 new ones are written from it">' + esc(S.labSeed || '') + '</textarea>' +
       '<div class="acts"><button class="btn p" data-do="labmul"' + (S.busy === 'multiply' ? ' disabled' : '') + '>' + (S.busy === 'multiply' ? 'Writing…' : 'Multiply') + '</button><button class="btn a" data-do="labwrite"' + (S.busy || none ? ' disabled' : '') + '>' + (S.busy === 'labwrite' ? 'Writing…' : 'Write new ones') + '</button></div>' +
@@ -535,6 +580,16 @@ export const CENTER_JS = String.raw`
     if (t.hasAttribute('data-gdel')) { var gd = galItem(t.getAttribute('data-gdel')); if (!confirm('Delete this? It is removed from your gallery for all your devices.')) return; closeViewer(); return afterChange(removeItem(gd), [gd.id]); }
     if (t.hasAttribute('data-labmix')) return labDo('', { mix: t.getAttribute('data-labmix') });
     if (t.hasAttribute('data-labnext')) return labDo('/queue/' + encodeURIComponent(t.getAttribute('data-labnext')) + '/next');
+    if (d === 'kwadd' || d === 'nvadd') {
+      var L0 = S.lab || {}, key = d === 'kwadd' ? 'keywords' : 'never', box = $(d === 'kwadd' ? '#kwin' : '#nvin');
+      var more = splitTyped(box && box.value, L0[key]);
+      if (!more.length) return;
+      var wb = {}; wb[key] = (L0[key] || []).concat(more);
+      return setWords(wb);
+    }
+    if (t.hasAttribute('data-kwdel')) { var kd = t.getAttribute('data-kwdel'); return setWords({ keywords: ((S.lab && S.lab.keywords) || []).filter(function (w) { return w !== kd; }) }); }
+    if (t.hasAttribute('data-nvdel')) { var nd = t.getAttribute('data-nvdel'); return setWords({ never: ((S.lab && S.lab.never) || []).filter(function (w) { return w !== nd; }) }); }
+    if (t.hasAttribute('data-labre')) { var rid = t.getAttribute('data-labre'); return labDo('/queue/' + encodeURIComponent(rid) + '/rewrite', {}, 'POST', 're' + rid); }
     if (t.hasAttribute('data-labdrop')) return labDo('/queue/' + encodeURIComponent(t.getAttribute('data-labdrop')), null, 'DELETE');
     if (t.hasAttribute('data-labview')) return labViewer(t.getAttribute('data-labview'));
     if (t.hasAttribute('data-labkeep')) { closeLabViewer(); return labDo('/' + encodeURIComponent(t.getAttribute('data-labkeep')) + '/keep'); }

@@ -12,6 +12,8 @@ export type AppId =
   | 'store'
   | 'soreal'
   | 'lab'
+  // The Lab's prompt writer, on its own page.
+  | 'writer'
   | 'gallery'
   | 'stats'
   | 'settings'
@@ -216,4 +218,4 @@ function migrate(s: Settings): Settings {
   return rest;
 }
 
-export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'livedraw', 'flipbook', 'store', 'soreal', 'lab', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];
+export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'livedraw', 'flipbook', 'store', 'soreal', 'lab', 'writer', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];

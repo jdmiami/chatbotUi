@@ -519,6 +519,8 @@
 .meme-lab-block { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
 .meme-lab-block .o5-kicker { margin: 0; }
 .lab-gallery-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.lab-writer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lab-writer-row > p { flex: 1 1 240px; margin: 0; }
 .lab-gallery-head .btn { min-height: 44px; }
 .o5-gallery-head .o5-gallery-all { align-self: flex-start; min-height: 44px; }
 /* The shared gallery inside the Lab's grid: as wide as the column, never its 1100 px maximum. */
