@@ -228,6 +228,17 @@
   margin: 0 auto;
 }
 
+:root[data-skin='o5'] .app-window::after {
+  /* Behind the status bar (the app on the Home Screen): what scrolls up fades out under the clock. */
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: linear-gradient(var(--bg) 55%, color-mix(in srgb, var(--bg) 0%, transparent));
+  z-index: 35;
+  pointer-events: none;
+}
+
 /* ---------------------------------------------------------------- the line at the bottom */
 .o5-handle {
   position: absolute;

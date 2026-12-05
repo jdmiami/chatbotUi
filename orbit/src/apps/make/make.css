@@ -96,7 +96,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px var(--mk-gr) 2px var(--mk-g);
+  padding: calc(var(--safe-top) + 10px) var(--mk-gr) 2px var(--mk-g);
 }
 .mk-brand { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mk-brand .o5-kicker { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -654,11 +654,11 @@
 /* ---------------------------------------------------------------- short screens (a phone on its side) */
 @media (max-height: 520px) {
   .mk { position: relative; }
-  .mk-top { padding-top: 4px; min-height: 48px; }
+  .mk-top { padding-top: calc(var(--safe-top) + 4px); min-height: calc(var(--safe-top) + 48px); }
   .mk-brand .o5-kicker { display: none; }
   .mk-brand-title { font-size: 24px; }
   /* The dots move up into the top bar. */
-  .mk-dots { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); padding: 0; z-index: 3; }
+  .mk-dots { position: absolute; top: calc(var(--safe-top) + 2px); left: 50%; transform: translateX(-50%); padding: 0; z-index: 3; }
   .mk-dot .mk-dot-name { max-width: 0; opacity: 0; }
   .mk-dot[aria-current='step'] .mk-dot-name { max-width: 12em; opacity: 1; }
   .mk-pane { padding-top: 4px; gap: 8px; }

@@ -1,11 +1,17 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { login, type LoginState } from './actions';
 import Masthead from '../Masthead';
 
-export default function LoginForm({ needsCode, next = '/' }: { needsCode: boolean; next?: string }) {
+const LOOKS = [
+  { id: 'orbit', name: 'Orbit', what: 'Everything: every app, the orb, desktops and code.' },
+  { id: 'simple', name: 'Simple', what: 'Make, Lab, AI Center and Gallery. Light and quick on a phone.' },
+] as const;
+
+export default function LoginForm({ needsCode, next = '/', ui = 'orbit' }: { needsCode: boolean; next?: string; ui?: 'orbit' | 'simple' }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  const [look, setLook] = useState<'orbit' | 'simple'>(ui);
 
   return (
     <form action={action} className="card login">
@@ -41,6 +47,17 @@ export default function LoginForm({ needsCode, next = '/' }: { needsCode: boolea
         </label>
       )}
 
+      <fieldset className="login-looks">
+        <legend>Open</legend>
+        {LOOKS.map((l) => (
+          <label key={l.id} className="login-look" data-on={look === l.id}>
+            <input type="radio" name="ui" value={l.id} checked={look === l.id} onChange={() => setLook(l.id)} />
+            <span className="login-look-name">{l.name}</span>
+            <span className="login-look-what">{l.what}</span>
+          </label>
+        ))}
+      </fieldset>
+
       {state.error && (
         <p className="error" role="alert">
           {state.error}
@@ -48,13 +65,8 @@ export default function LoginForm({ needsCode, next = '/' }: { needsCode: boolea
       )}
 
       <button type="submit" disabled={pending}>
-        {pending ? 'Signing in…' : 'Sign in'}
+        {pending ? 'Signing in…' : `Sign in to ${look === 'simple' ? 'Simple' : 'Orbit'}`}
       </button>
-      {next === '/' && (
-        <p className="login-alt">
-          <a href="/login?next=/lite">Or sign in to the fast Make page</a> (plain and quick on a phone).
-        </p>
-      )}
     </form>
   );
 }
