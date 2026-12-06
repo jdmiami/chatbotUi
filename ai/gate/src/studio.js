@@ -78,6 +78,8 @@ const BASE_MS = {
   // Swap a person: about as many tokens as a 5 s 720p video edit, at 832 × 480 (its input is doubled),
   // plus some time for the parts of the model that wait in RAM.
   'person-swap': 170_000,
+  // OmniWeaving (480p, 30 to 50 steps, parts moved in and out of memory on one card): not measured, a guess per unit.
+  omniweaving: 240_000,
   // Sketch finish (Z-Image-Turbo + Fun ControlNet, 8 steps at about 1 megapixel): not measured either.
   'sketch-finish': 20_000,
 };
@@ -205,6 +207,15 @@ const SIZES = {
   sketch: { square: [1024, 1024], portrait: [832, 1216], landscape: [1216, 832] },
 };
 /** The longest videos and sounds the video makers take (seconds). */
+/** OmniWeaving takes 33 to 161 frames in steps of 8 (8k + 1); the Style Changer gives it up to 81, like the other editors. */
+export const OMNI_MIN_FRAMES = 33;
+export const omniFrames = (seconds) => {
+  const n = Math.min(Math.floor((seconds || 0) * VACE_FPS), VACE_MAX_FRAMES);
+  return n < 1 ? 0 : Math.floor((n - 1) / 8) * 8 + 1;
+};
+/** OmniWeaving's steps (its own default is 50: the normal look uses fewer to save time). */
+export const OMNI_STEPS = 30;
+export const OMNI_BEST_STEPS = 50;
 const MAX_SECONDS = { vace: VACE_MAX_FRAMES / VACE_FPS, extend: 10, ltx25: 10, seedvr2: 10, s2v: (4 * S2V_CHUNK) / S2V_FPS, swap: SWAP_MAX_FRAMES / SWAP_FPS };
 /** The file a thumbnail is made from: a 3D object's poster (the picture it came from), else the item's own file. */
 const stillOf = (it) => (it?.kind === 'model3d' ? it.poster : it?.file);
@@ -1431,6 +1442,7 @@ export function createStudio(o) {
    *   ltx25    24 fps, 8k + 1 frames up to 10 s, cropped to LTX-2.5's size for its shape
    *   seedvr2  its own frame rate, up to 10 s, at most 1280 × 720 (the recipe doubles it)
    *   swap     16 fps, up to 81 frames (4k + 1), fitted in 832 × 480 (multiples of 16)
+   omni     16 fps, 33 to 81 frames (8k + 1: what OmniWeaving takes), fitted in 848 × 480 (multiples of 16)
    */
   async function prepClip(src, plan) {
     const info = await probe(src);
@@ -1442,7 +1454,13 @@ export function createStudio(o) {
     let frames = null;
     let seconds;
     let fit = 'stretch';
-    if (plan === 'swap') {
+    if (plan === 'omni') {
+      fps = VACE_FPS;
+      [width, height] = fitSize(info.width, info.height, { long: 848, short: 480, multiple: 16 });
+      frames = omniFrames(dur);
+      if (frames < OMNI_MIN_FRAMES) throw bad('That video is too short for this maker (it needs about two seconds).');
+      seconds = frames / VACE_FPS;
+    } else if (plan === 'swap') {
       fps = SWAP_FPS;
       [width, height] = fitSize(info.width, info.height, { long: 832, short: 480, multiple: 16 });
       frames = vaceFrames(dur, SWAP_MAX_FRAMES);
@@ -1520,6 +1538,7 @@ export function createStudio(o) {
     if (!maker || maker.kind === 'style' || maker.kind === 'live') throw Object.assign(new Error('No such maker.'), { status: 400 });
     // The rigger works on a 3D object in the gallery, in its own Python, not in ComfyUI.
     if (maker.kind === 'rig') return createRigJob(req, maker);
+    const omni = maker.workflow === 'omni';
     const mode = maker.kind; // image | video | edit | upscale | videoedit | sketch | model3d
     // Which recipe: krea (Krea 2 family), qwen (Qwen Image family), ltx, ltx25, h3 or s2v (video),
     // vace or seedvr2 (video edits).
@@ -1634,7 +1653,13 @@ export function createStudio(o) {
       style = s.loraFile.name;
       styleTrigger = s.trigger || null;
     }
-    if (!(await comfyUp())) throw Object.assign(new Error('The image and video maker is still starting. Try again in a minute.'), { status: 503 });
+    // OmniWeaving runs in its own Python, not in ComfyUI: that Python has to be set up as well.
+    if (omni && maker.env && o.liveEnvs && !o.liveEnvs.ready(maker.env)) {
+      const env = o.liveEnvs.state(maker.env);
+      o.liveEnvs.ensure(maker.env);
+      throw Object.assign(new Error(`${maker.name} is being set up (${env?.step || 'a few minutes'}). Try again when it's ready.`), { status: 503 });
+    }
+    if (!omni && !(await comfyUp())) throw Object.assign(new Error('The image and video maker is still starting. Try again in a minute.'), { status: 503 });
 
     const id = newId();
     const prefix = `orbit/${kind}-${id}`;
@@ -1643,7 +1668,7 @@ export function createStudio(o) {
     if (withVideo) {
       const src = videoSource ? await localFile(videoSource) : await uploadPath(videoUpload);
       if (!src) throw bad(videoSource ? 'That video is no longer in your gallery.' : 'That upload has expired. Add the video again.', 404);
-      clip = await prepClip(src, flow === 'ltx25' ? 'ltx25' : flow === 'seedvr2' ? 'seedvr2' : swap ? 'swap' : task === 'extend' ? 'extend' : 'vace');
+      clip = await prepClip(src, omni ? 'omni' : flow === 'ltx25' ? 'ltx25' : flow === 'seedvr2' ? 'seedvr2' : swap ? 'swap' : task === 'extend' ? 'extend' : 'vace');
     }
     let sound = null;
     if (needs.has('audio')) {
@@ -1716,7 +1741,12 @@ export function createStudio(o) {
       const shown =
         prompt ||
         (task === 'erase' ? `Erased: ${target}${videoSource?.prompt ? ` · ${videoSource.prompt}` : ''}` : swap ? `Swapped a person: ${target}` : videoSource?.prompt || 'Sharpened video');
-      if (swap) {
+      if (omni) {
+        ({ width, height } = clip);
+        seconds = Math.round(clip.seconds * 10) / 10;
+        workflow = null;
+        stages = null;
+      } else if (swap) {
         // The new person: the photo, then the face close-up when there is one.
         ({ width, height } = clip);
         seconds = Math.round((clip.frames / SWAP_FPS) * 10) / 10;
@@ -1827,6 +1857,12 @@ export function createStudio(o) {
           }
         : undefined,
       workflow,
+      // OmniWeaving: its own program (runOmniProcess) on the clip prepared above.
+      runner: omni ? 'omni' : undefined,
+      omniInput: omni ? clip.name : undefined,
+      omniFrames: omni ? clip.frames : undefined,
+      omniBest: omni ? req.quality === 'best' : undefined,
+      omniSeed: omni ? seed : undefined,
       status: 'queued',
       progress: 0,
       attempts: 1,
@@ -1843,8 +1879,8 @@ export function createStudio(o) {
     };
     jobs.set(id, job);
     // The maker you just used for a picture or a video: the Lab carries on with it (already loaded).
-    if (!job.background && !job.owner && (kind === 'image' || kind === 'video')) lastUserMaker[kind] = maker.id;
-    connectWs();
+    if (!job.background && !job.owner && !omni && (kind === 'image' || kind === 'video')) lastUserMaker[kind] = maker.id;
+    if (!omni) connectWs();
     // Your job doesn't wait behind a Lab job: that one stops and makes way.
     if (!job.background) {
       const lab = inFlight();
@@ -1987,6 +2023,92 @@ export function createStudio(o) {
     });
   }
 
+  /** OmniWeaving, at most this long (the models load from disk, then it makes the video step by step). */
+  const OMNI_MS = o.omniMs ?? 45 * 60_000;
+  const OMNI_NEGATIVE = 'overexposed, low quality, deformation, a poor composition, bad hands, bad teeth, bad eyes, bad limbs, distortion';
+  /**
+   * Run OmniWeaving's generate.py (task: editing) on one job in its own Python: the prepared clip in, the
+   * restyled video out under output/. One card, so a single process (torch.distributed.run, as torchrun does)
+   * with its offloading on. Resolves with the output's path relative to output/, or rejects with the reason.
+   */
+  function runOmniProcess(job) {
+    const root = o.liveEnvs?.root || path.join(dir, 'live-env');
+    const cwd = path.join(root, 'omni', 'src');
+    const outRel = `orbit/video-${job.id}.mp4`;
+    const out = path.join(dir, 'output', outRel);
+    const args = [
+      '-m', 'torch.distributed.run', '--nproc_per_node=1', 'generate.py',
+      '--task', 'editing',
+      // One piece, so a prompt that starts with a dash isn't read as a flag.
+      `--prompt=${job.prompt}`,
+      '--negative_prompt', OMNI_NEGATIVE,
+      '--condition_video_paths', path.join(dir, 'input', job.omniInput),
+      '--video_length', String(job.omniFrames),
+      '--num_inference_steps', String(job.omniBest ? OMNI_BEST_STEPS : OMNI_STEPS),
+      '--aspect_ratio', job.width >= job.height ? '16:9' : '9:16',
+      '--seed', String(job.omniSeed ?? Math.floor(Math.random() * 2 ** 31)),
+      '--model_path', path.join(dir, 'models', 'omni', 'ckpts'),
+      '--output_path', out,
+      '--save_generation_config', 'false',
+    ];
+    const run = o.runOmni || ((a, opts) => nodeSpawn(path.join(cwd, '.venv', 'bin', 'python'), a, opts));
+    return new Promise((resolve, reject) => {
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      // Never the gate's secrets; and nothing is fetched from the internet while it runs (all its files are on disk).
+      const env = { ...process.env, PYTHONUNBUFFERED: '1', HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1', PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True,max_split_size_mb:128' };
+      for (const k of ['GATEWAY_SECRET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'HF_TOKEN', 'RUNPOD_API_KEY', 'GPUAI_API_KEY', 'STUDIO_KEY']) delete env[k];
+      let child;
+      try {
+        child = run(args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+      } catch (err) {
+        reject(err);
+        return;
+      }
+      job.child = child;
+      let tail = '';
+      // Its own words for where it is: loading, then the step counter of its progress bar (n/N), then saving.
+      const keep = (b) => {
+        const t = b.toString();
+        tail = (tail + t).slice(-2000);
+        if (/load/i.test(t)) job.progress = Math.max(job.progress, 8);
+        const steps = [...t.matchAll(/(\d+)\/(\d+)\s*\[/g)].pop();
+        if (steps && Number(steps[2]) >= 10) job.progress = Math.max(job.progress, Math.min(90, 15 + Math.round((75 * Number(steps[1])) / Number(steps[2]))));
+        if (/saved video/i.test(t)) job.progress = Math.max(job.progress, 95);
+      };
+      child.stdout?.on('data', keep);
+      child.stderr?.on('data', keep);
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        child.kill('SIGKILL');
+      }, OMNI_MS);
+      timer.unref?.();
+      child.on('error', (err) => {
+        clearTimeout(timer);
+        job.child = null;
+        reject(err);
+      });
+      child.on('close', async (code, signal) => {
+        clearTimeout(timer);
+        job.child = null;
+        const st = await fsp.stat(out).catch(() => null);
+        if (code === 0 && st && st.size > 0) return resolve(outRel);
+        job.detail = tail.split('\n').map((l) => l.trim()).filter(Boolean).slice(-6).join('\n').slice(-1500) || undefined;
+        log.warn?.(`[omni] job ${job.id} ended (${code ?? signal}): ${(job.detail || '').split('\n').join(' | ')}`);
+        const memory = /out of memory|OOM|CUDA error: out of memory/i.test(tail);
+        reject(
+          new Error(
+            timedOut
+              ? 'OmniWeaving took too long.'
+              : memory
+                ? 'OmniWeaving ran out of graphics memory. Try a shorter clip, or use another look maker.'
+                : 'OmniWeaving could not make this video.',
+          ),
+        );
+      });
+    });
+  }
+
   /** Hand the next waiting job to ComfyUI when it is free. Calls made meanwhile share the one run. */
   let dispatching = null;
   let dispatchAgain = false;
@@ -2011,8 +2133,8 @@ export function createStudio(o) {
 
   /** Send one job to ComfyUI. False when ComfyUI can't take it right now (the job keeps its place). */
   async function submit(job) {
-    if (job.runner === 'rig') {
-      // The rigger needs the graphics card: ComfyUI lets go of what it holds first.
+    if (job.runner === 'rig' || job.runner === 'omni') {
+      // These programs need the graphics card: ComfyUI lets go of what it holds first.
       await comfyJson('/free', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ unload_models: true, free_memory: true }) }).catch(() => {});
       comfyHoldsGpu = false;
       loadedMaker = null;
@@ -2020,7 +2142,7 @@ export function createStudio(o) {
       job.status = 'running';
       job.startedAt = now();
       job.progress = 3;
-      runRigProcess(job).then(
+      (job.runner === 'omni' ? runOmniProcess : runRigProcess)(job).then(
         (file) => {
           job.resultFile = file;
           return finish(job);

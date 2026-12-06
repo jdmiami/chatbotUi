@@ -31,6 +31,8 @@ async function standIns(page: Page, opts: { on?: boolean; both?: boolean } = {})
   let loaded = ['h3-max', 'qwen', 'edit', 'trellis2', 'style-ink', 's2v', 'vace', 'person-swap', 'rig', 'live-longlive', 'live-waypoint'];
   let cloud = { id: 'c1', status: 'queued', kind: 'image', provider: 'cloudflare', position: 1 } as Record<string, unknown>;
   const line: string[] = [];
+  // What the site keeps for the next start (POST /api/ai action 'first').
+  let first = ['h3-beta6'];
   const makers = () =>
     [
       { id: 'qwen', kind: 'image', name: 'Qwen Uncensored' },
@@ -66,8 +68,9 @@ async function standIns(page: Page, opts: { on?: boolean; both?: boolean } = {})
     if (url.pathname === '/api/ai' && route.request().method() === 'POST') {
       if ((body as { action: string }).action === 'start') state = 'on';
       if ((body as { action: string }).action === 'stop') state = 'off';
+      if ((body as { action: string }).action === 'first') first = (body as { makers: string[] }).makers;
     }
-    if (url.pathname === '/api/ai') return route.fulfill({ json: { state, costPerHour: state === 'on' ? 0.45 : 0, pickGpu: true } });
+    if (url.pathname === '/api/ai') return route.fulfill({ json: { state, costPerHour: state === 'on' ? 0.45 : 0, pickGpu: true, picks: { library: [], first } } });
     if (url.pathname === '/api/ai/gpus')
       return route.fulfill({
         json: {
@@ -940,4 +943,31 @@ test('Style: a product video sent or from the gallery, a look from tiles, words 
   await expect(pane.locator('.out video')).toHaveCount(1);
   await noSideScroll(page);
   expect(errors).toEqual([]);
+});
+
+test('Style: OmniWeaving can be put on the download list while the machine is off; best look stays the default', async ({ page }) => {
+  const { calls } = await standIns(page);
+  await page.goto(`${SITE}/lite#style`);
+  const pane = page.getByTestId('style');
+  await expect(pane.getByRole('radio', { name: /Best look/ })).toHaveAttribute('aria-checked', 'true');
+  await pane.getByRole('radio', { name: /OmniWeaving/ }).click();
+  await expect(pane.getByText(/Not licensed in the EU, UK or South Korea/)).toBeVisible();
+  await expect(pane.getByText(/nothing is started or billed by this/)).toBeVisible();
+  await pane.getByRole('button', { name: 'Download it at next start' }).click();
+  await expect.poll(() => calls.find((c) => c.path === '/api/ai' && (c.body as { action?: string })?.action === 'first')?.body).toEqual({ action: 'first', makers: ['h3-beta6', 'omniweaving'] });
+  await expect(pane.getByText('OmniWeaving will download the next time your AI machine starts. Nothing is running or billed now.')).toBeVisible();
+  expect(calls.some((c) => (c.body as { action?: string })?.action === 'start')).toBe(false);
+  await pane.getByRole('button', { name: 'Take it off the list' }).click();
+  await expect(pane.getByRole('button', { name: 'Download it at next start' })).toBeVisible();
+  await noSideScroll(page);
+});
+
+test('Style: with the machine on and OmniWeaving not on it yet, Restyle waits for it', async ({ page }) => {
+  await standIns(page, { on: true });
+  await page.goto(`${SITE}/lite#style`);
+  const pane = page.getByTestId('style');
+  await pane.getByRole('radio', { name: /OmniWeaving/ }).click();
+  await expect(pane.getByText('OmniWeaving arrives on your AI machine the next time it restarts.')).toBeVisible();
+  await expect(pane.getByRole('button', { name: 'Restyle my video' })).toBeDisabled();
+  await noSideScroll(page);
 });

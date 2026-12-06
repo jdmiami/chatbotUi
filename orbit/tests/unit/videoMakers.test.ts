@@ -21,8 +21,13 @@ describe('video makers (offline catalog)', () => {
     }
   });
 
-  it('marks only LTX-2.5 as gated, and counts sizes from its files', () => {
-    expect(CATALOG_MAKERS.filter((m) => m.gated).map((m) => m.id)).toEqual(['ltx-25']);
+  it('marks only LTX-2.5 and OmniWeaving (its picture reader) as gated, and counts sizes from its files', () => {
+    expect(CATALOG_MAKERS.filter((m) => m.gated).map((m) => m.id)).toEqual(['ltx-25', 'omniweaving']);
+    // OmniWeaving: optional, one video in, about 75 GB with its own Python (env 'omni').
+    const omni = CATALOG_MAKERS.find((m) => m.id === 'omniweaving')!;
+    expect(omni).toMatchObject({ kind: 'videoedit', name: 'OmniWeaving', needs: ['video'], tasks: ['restyle'] });
+    expect(omni.size).toBeGreaterThan(74e9);
+    expect(omni.size).toBeLessThan(76e9);
     const ltx = CATALOG_MAKERS.find((m) => m.id === 'ltx-25')!;
     expect(ltx.size).toBeGreaterThan(39e9);
     expect(ltx.size).toBeLessThan(40e9);

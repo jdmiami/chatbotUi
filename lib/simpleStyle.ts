@@ -27,6 +27,10 @@ export const STYLE_CSS = String.raw`
 .styt small{font-size:12px;opacity:.9;text-shadow:0 1px 2px rgba(0,0,0,.5);overflow-wrap:anywhere}
 .styt[aria-checked=true]{border-color:var(--accent)}
 .styt[aria-checked=true]::after{content:'✓';position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#111;font:700 14px/24px var(--ui);text-align:center}
+.syeng{display:grid;gap:8px;margin:6px 0 12px}
+.syeng button{display:grid;gap:2px;min-height:44px;padding:12px;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--panel,#1a1a1a);color:inherit}
+.syeng button[aria-checked=true]{border-color:var(--accent)}
+.syeng small{font-size:12px;opacity:.8;overflow-wrap:anywhere}
 .styw{position:relative;min-width:0}
 .styw .x{position:absolute;top:-6px;right:-6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#111;font-size:18px;line-height:1;padding:0;z-index:1}
 .styp{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:start}
@@ -41,7 +45,7 @@ export const STYLE_JS =
   // ---- Style: the Style Changer, a product video in a new look
   TABS.splice(1, 0, ['style', 'Style']);
   if ((location.hash || '').slice(1) === 'style') S.tab = 'style';
-  S.sty = { presets: null, saved: [], canSave: true, pick: '', words: '', product: '', photo: null, video: null, jobs: [], name: '', busy: '', err: '', items: null };
+  S.sty = { presets: null, saved: [], canSave: true, pick: '', words: '', product: '', photo: null, video: null, jobs: [], name: '', busy: '', err: '', items: null, engine: 'vace' };
   function styLoad() {
     if (S.sty.presets) return;
     api('/api/styles').then(function (r) { S.sty.presets = r.presets || []; S.sty.saved = r.saved || []; S.sty.canSave = r.configured !== false; if (S.tab === 'style' && !typing()) draw(); }).catch(function (err) { S.sty.presets = []; S.sty.err = err.message; if (S.tab === 'style') draw(); });
@@ -68,8 +72,13 @@ export const STYLE_JS =
       var where = j.position ? (j.position === 1 ? 'Next in line' : nth(j.position) + ' in line') : j.status === 'running' ? 'Restyling…' : 'Waiting…';
       return '<div class="scene"><p class="note">' + esc(where) + (j.etaSeconds ? ' · about ' + Math.max(1, Math.round(j.etaSeconds / 60)) + ' min' : '') + '</p><div class="prog"><span style="width:' + (j.progress || 0) + '%"></span></div><div class="acts"><button class="btn s" data-stystop="' + esc(j.id) + '">Stop</button></div></div>';
     }).join('');
-    var m = (S.makers || []).filter(function (x) { return x.id === 'vace'; })[0];
-    var load = on() && m && !m.installed ? '<p class="note">' + (m.wanted ? 'Getting the video restyler ready: ' + (m.percent || 0) + '%.' : 'The video restyler isn’t on your AI machine yet (a one-time download).') + '</p>' + (m.wanted ? '' : '<div class="acts"><button class="btn a" data-do="styload">Get it ready</button></div>') : '';
+    var om = y.engine === 'omniweaving', m = (S.makers || []).filter(function (x) { return x.id === y.engine; })[0];
+    var listed = ((S.status && S.status.picks && S.status.picks.first) || []).indexOf('omniweaving') >= 0;
+    var eng = '<label class="f">Which restyler</label><div class="syeng" role="radiogroup" aria-label="Which restyler"><button type="button" role="radio" aria-checked="' + !om + '" data-syeng="vace"><b>Best look (recommended)</b><small>Keeps every shape of your product. Tried and tested.</small></button><button type="button" role="radio" aria-checked="' + om + '" data-syeng="omniweaving"><b>OmniWeaving (optional, experimental)</b><small>About 75 GB, never run here yet, slower. Not licensed in the EU, UK or South Korea.</small></button></div>';
+    var load = om && !on() ? '<p class="note">' + (listed ? 'OmniWeaving will download the next time your AI machine starts. Nothing is running or billed now.' : 'Put OmniWeaving on the download list now. The 75 GB comes down when you next turn the machine on; nothing is started or billed by this.') + '</p><div class="acts"><button class="btn a" data-do="stylist"' + (y.busy === 'list' ? ' disabled' : '') + '>' + (listed ? 'Take it off the list' : 'Download it at next start') + '</button></div>' :
+      om && on() && !m ? '<p class="note">OmniWeaving arrives on your AI machine the next time it restarts.</p>' :
+      om && on() && !m.installed && m.needsToken ? '<p class="note">OmniWeaving needs a Hugging Face token on the AI machine that has accepted the FLUX.1 Redux licence.</p>' :
+      on() && m && !m.installed ? '<p class="note">' + (m.wanted ? 'Getting the video restyler ready: ' + (m.percent || 0) + '%.' : 'The video restyler isn’t on your AI machine yet (a one-time download).') + '</p>' + (m.wanted ? '' : '<div class="acts"><button class="btn a" data-do="styload">Get it ready</button></div>') : '';
     var look = [p ? p.name : '', y.words.trim() ? 'your words' : '', y.photo ? 'a photo’s look' : ''].filter(Boolean).join(' + ');
     return '<p class="kick">Product videos</p><h1>Style Changer</h1><p class="dek">Your product video, in a new look. The product keeps its shape; everything around it takes the style you pick.</p>' +
       '<p class="kick">1 · Your video</p>' + vid + '<label class="f" for="styprod">What’s the product?</label><input type="text" id="styprod" maxlength="120" value="' + esc(y.product) + '" placeholder="e.g. a white sneaker, a perfume bottle"><p class="note">Naming it helps the product keep its shape, logo and colours. The first 5 seconds of the video are used.</p>' +
@@ -78,9 +87,9 @@ export const STYLE_JS =
       '<label class="f" for="stywords">In your words</label><textarea id="stywords" maxlength="600" placeholder="e.g. on a marble counter, morning sun, steam rising">' + esc(y.words) + '</textarea>' +
       '<label class="f">Copy a photo’s look</label>' + photo +
       (y.canSave ? '<label class="f" for="styname">Save this look</label><div class="stys"><input type="text" id="styname" maxlength="40" value="' + esc(y.name) + '" placeholder="Name this look"><button class="btn a" data-do="stysave">Save to my styles</button></div>' : '') +
-      '<p class="kick">3 · Make it</p><ul class="sum"><li><span>Video</span><span>' + esc(y.video ? y.video.name : 'none yet') + '</span></li><li><span>Product</span><span>' + esc(y.product.trim() || 'not named') + '</span></li><li><span>Look</span><span>' + esc(look || 'none yet') + '</span></li></ul>' +
+      '<p class="kick">3 · Make it</p>' + eng + '<ul class="sum"><li><span>Video</span><span>' + esc(y.video ? y.video.name : 'none yet') + '</span></li><li><span>Product</span><span>' + esc(y.product.trim() || 'not named') + '</span></li><li><span>Look</span><span>' + esc(look || 'none yet') + '</span></li></ul>' +
       '<p class="note">Best look: the machine takes extra care, so it takes a few minutes longer than a quick edit. It lands in your gallery.</p>' + load +
-      '<div class="acts"><button class="btn p" data-do="stymake"' + (y.busy === 'make' || (m && !m.installed) ? ' disabled' : '') + '>' + (y.busy === 'make' ? 'Sending…' : 'Restyle my video') + '</button></div>' +
+      '<div class="acts"><button class="btn p" data-do="stymake"' + (y.busy === 'make' || (om ? !m || !m.installed : m && !m.installed) ? ' disabled' : '') + '>' + (y.busy === 'make' ? 'Sending…' : 'Restyle my video') + '</button></div>' +
       (y.err ? '<p class="note bad" role="alert">' + esc(y.err) + '</p>' : '') + jobs;
   }
   function styBusy(what, p) {
@@ -120,7 +129,7 @@ export const STYLE_JS =
     if (!on()) { y.err = 'Turn the AI machine on first (the button at the top).'; return draw(); }
     if (!y.video) { y.err = 'Add your product video first (step 1).'; return draw(); }
     if (!words) { y.err = 'Pick a look first (step 2): a tile, your words, or a photo’s look.'; return draw(); }
-    var body = { kind: 'video', maker: 'vace', task: 'restyle', quality: 'best', prompt: words };
+    var body = { kind: 'video', maker: y.engine, task: 'restyle', quality: 'best', prompt: words };
     if (y.video.item) body.videoItem = y.video.item; else body.videoUpload = y.video.upload;
     styBusy('make', machine('/_orbit/studio/jobs', { method: 'POST', body: body }).then(function (j) { y.jobs.unshift(j); styPoll(); }));
   }
@@ -149,12 +158,14 @@ export const STYLE_JS =
     var y = S.sty, d = t.getAttribute('data-do');
     if (t.hasAttribute('data-sty')) { var id = t.getAttribute('data-sty'); y.pick = y.pick === id ? '' : id; return draw(); }
     if (t.hasAttribute('data-stydel')) { var del = t.getAttribute('data-stydel'); if (y.pick === del) y.pick = ''; return styBusy('save', stySave(y.saved.filter(function (s) { return s.id !== del; }))); }
+    if (t.hasAttribute('data-syeng')) { y.engine = t.getAttribute('data-syeng'); y.err = ''; return draw(); }
     if (t.hasAttribute('data-styvid')) { var it = (y.items || []).filter(function (x) { return x.id === t.getAttribute('data-styvid'); })[0]; if (it) { y.video = { item: it.id, name: (it.prompt || 'a gallery video').slice(0, 60) }; y.items = null; } return draw(); }
     if (t.hasAttribute('data-stystop')) { var sid = t.getAttribute('data-stystop'); return machine('/_orbit/studio/jobs/' + encodeURIComponent(sid) + '/cancel', { method: 'POST', body: {} }).then(function () { y.jobs = y.jobs.map(function (x) { return x.id === sid ? Object.assign({}, x, { status: 'stopped' }) : x; }); draw(); }).catch(function (err) { y.err = err.message; draw(); }); }
     if (d === 'styrmv') { y.video = null; return draw(); }
     if (d === 'styrmp') { y.photo = null; return draw(); }
     if (d === 'stygal') return styBusy('gal', machine('/_orbit/studio/items').then(function (r) { y.items = (r.items || []).filter(function (x) { return x.kind === 'video'; }).slice(0, 30); }));
-    if (d === 'styload') return styBusy('load', machine('/_orbit/studio/makers/load', { method: 'POST', body: { id: 'vace', first: true } }).then(function (r) { if (Array.isArray(r.makers)) S.makers = r.makers; }));
+    if (d === 'styload') return styBusy('load', machine('/_orbit/studio/makers/load', { method: 'POST', body: { id: S.sty.engine, first: true } }).then(function (r) { if (Array.isArray(r.makers)) S.makers = r.makers; }));
+    if (d === 'stylist') { var fl = (S.status && S.status.picks && S.status.picks.first) || []; var nx = fl.indexOf('omniweaving') >= 0 ? fl.filter(function (x) { return x !== 'omniweaving'; }) : fl.concat('omniweaving'); return styBusy('list', api('/api/ai', { method: 'POST', body: { action: 'first', makers: nx } }).then(function (r) { S.status = r; })); }
     if (d === 'stysave') return styKeep();
     if (d === 'stymake') return styMake();
   });
@@ -171,6 +182,6 @@ export const STYLE_JS =
     if (id === 'styphoto') { styPhoto(f); e.target.value = ''; }
   });
   // The restyler loading: its percent, every few seconds.
-  setInterval(function () { var m = (S.makers || []).filter(function (x) { return x.id === 'vace'; })[0]; if (!document.hidden && S.tab === 'style' && on() && m && !m.installed && m.wanted && !typing()) loadMakers(); }, 6000);
+  setInterval(function () { var m = (S.makers || []).filter(function (x) { return x.id === S.sty.engine; })[0]; if (!document.hidden && S.tab === 'style' && on() && m && !m.installed && m.wanted && !typing()) loadMakers(); }, 6000);
   if (S.tab === 'style') draw();
 `;

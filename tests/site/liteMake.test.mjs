@@ -56,5 +56,9 @@ test('Simple’s Style tab writes each job with the same words as Orbit’s Styl
   ];
   for (const c of cases) assert.equal(styPrompt(c), composeStylePrompt(c));
   // It asks for the best look from Wan VACE's restyle.
-  assert.match(STYLE_JS, /maker: 'vace', task: 'restyle', quality: 'best'/);
+  assert.match(STYLE_JS, /maker: y\.engine, task: 'restyle', quality: 'best'/);
+  // The best look (Wan VACE) is the default; OmniWeaving is an optional second choice, and it can go on the download list while the machine is off.
+  assert.match(STYLE_JS, /engine: 'vace'/);
+  assert.match(STYLE_JS, /data-syeng="omniweaving"/);
+  assert.match(STYLE_JS, /action: 'first', makers: nx/);
 });
