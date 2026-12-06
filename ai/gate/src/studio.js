@@ -1505,7 +1505,7 @@ export function createStudio(o) {
    *   endImage? (data URL: the picture a video ends on), toItem? (gallery picture to end on),
    *   videoItem? (gallery video to work on) or videoUpload? (upload id), audioUpload? (upload id),
    *   task? (Wan VACE: replace | restyle | extend | motion), target? (words: what to replace or erase),
-   *   change? (LTX-2.5 video to video: 'little' | 'lot') }.
+   *   change? (LTX-2.5 video to video: 'little' | 'lot'), quality? ('best': Wan VACE takes more steps) }.
    *   character? (a saved character's id: its description goes first and its sheet pictures start the job),
    *   seed? (a whole number: the same seed gives the same start).
    * `internal` never comes from a request: { refs: [pictures on this machine to start from] }.
@@ -1732,7 +1732,7 @@ export function createStudio(o) {
         ({ width, height } = clip);
         seconds = Math.round(((task === 'extend' ? clip.frames + VACE_MAX_FRAMES - VACE_EXTEND_KEEP : clip.frames) / VACE_FPS) * 10) / 10;
         const words = prompt || 'The same scene with that part gone: a clean, natural background where it was, everything else unchanged.';
-        workflow = vaceWorkflow({ task, prompt: words, video: clip.name, width, height, frames: clip.frames, target, reference: inputs[0] || null, prefix });
+        workflow = vaceWorkflow({ task, prompt: words, video: clip.name, width, height, frames: clip.frames, target, reference: inputs[0] || null, best: req.quality === 'best', prefix });
         stages = 'vace';
       }
       prompt = shown;

@@ -193,6 +193,10 @@ test('Wan VACE: replace, restyle, extend and move a photo; generated videos may 
   assert.ok(wf[20].inputs.reference_image, 'the picture of the new thing goes in');
   await make(studio, { maker: 'vace', videoItem: 'vid002', task: 'restyle', prompt: 'a watercolour painting' });
   assert.ok(node(state.prompts.at(-1), 'Canny'));
+  assert.equal(node(state.prompts.at(-1), 'KSampler').inputs.steps, 6);
+  // The Style Changer asks for the best look: more steps.
+  await make(studio, { maker: 'vace', videoItem: 'vid002', task: 'restyle', prompt: 'a watercolour painting', quality: 'best' });
+  assert.equal(node(state.prompts.at(-1), 'KSampler').inputs.steps, 10);
   // Extend: the whole clip (up to 10 s) plus 64 new frames.
   const ext = await make(studio, { maker: 'vace', videoItem: 'vid002', task: 'extend', prompt: 'the wave crashes on the rocks' });
   assert.equal(arg(state.ffmpeg.at(-1), '-frames:v'), '80');

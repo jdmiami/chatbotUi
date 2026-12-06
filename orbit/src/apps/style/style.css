@@ -1,0 +1,103 @@
+/* The Style Changer (Orbit 0.5): a product video, a look from colour tiles, your words or a photo, then made. */
+
+.sy-app .st-scroll { overflow-x: hidden; }
+.sy-app .mag-chapter > * { min-width: 0; max-width: 100%; }
+
+.sy-field { display: grid; gap: 6px; margin: 14px 0 4px; }
+.sy-field > span { font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; }
+.sy-field input,
+.sy-field textarea,
+.sy-save input,
+.sy-photo-words textarea {
+  width: 100%;
+  min-height: var(--tap);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px; /* no zoom on iPhone */
+}
+.sy-field textarea, .sy-photo-words textarea { resize: vertical; line-height: 1.45; }
+
+/* ---- Look tiles: a colour each, the name on top; two to a row on a phone, more on an iPad. */
+.sy-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 44%), 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+}
+.sy-tile-wrap { position: relative; min-width: 0; }
+.sy-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 100%;
+  min-height: 92px;
+  padding: 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  text-align: left;
+  color: #fff;
+  background-size: cover;
+  box-shadow: inset 0 -48px 40px -18px rgb(0 0 0 / 0.55);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast);
+}
+.sy-tile:active { transform: scale(0.97); }
+.sy-tile[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 -48px 40px -18px rgb(0 0 0 / 0.55), 0 0 0 3px var(--accent-soft); }
+.sy-tile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sy-tile-name { font-weight: 700; font-size: var(--fs-md); line-height: 1.2; text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); overflow-wrap: anywhere; }
+.sy-tile-blurb { font-size: var(--fs-xs); opacity: 0.9; text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); overflow-wrap: anywhere; }
+.sy-tile-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.sy-tile-x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* ---- Copy a photo's look. */
+.sy-photo { display: grid; gap: 8px; margin: 16px 0 4px; }
+.sy-photo-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; }
+.sy-photo-row img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-md); }
+.sy-photo-words { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+
+.sy-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 16px 0 0; align-items: center; }
+@media (max-width: 420px) { .sy-save { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Make it. */
+.sy-sum { list-style: none; margin: 8px 0 12px; padding: 0; }
+.sy-sum li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.sy-sum li span:first-child { color: var(--text-3); flex: none; }
+.sy-sum li span:last-child { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.sy-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.sy-jobs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.sy-job { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px; background: var(--surface); display: grid; gap: 8px; min-width: 0; }
+.sy-job p { margin: 0; }
+.sy-prog { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.sy-prog span { display: block; height: 100%; background: linear-gradient(90deg, #8b5cff, #22c1e6); transition: width var(--dur-med) var(--ease-out); }
+.sy-out video { display: block; width: 100%; max-height: 70vh; border-radius: var(--radius-md); background: #000; }

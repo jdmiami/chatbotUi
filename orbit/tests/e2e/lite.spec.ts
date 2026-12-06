@@ -13,7 +13,8 @@ function load<T>(file: string): T {
 }
 const { liteMakePage: makePage } = load<{ liteMakePage: (c: { css: string; js: string }) => string }>('liteMake.ts');
 const center = load<{ CENTER_CSS: string; CENTER_JS: string }>('simpleCenter.ts');
-const liteMakePage = () => makePage({ css: center.CENTER_CSS, js: center.CENTER_JS });
+const style = load<{ STYLE_CSS: string; STYLE_JS: string }>('simpleStyle.ts');
+const liteMakePage = () => makePage({ css: center.CENTER_CSS + style.STYLE_CSS, js: center.CENTER_JS + style.STYLE_JS });
 
 /**
  * The fast Make page (/lite): plain HTML, no Orbit. Served here from a stand-in site and AI machine
@@ -55,6 +56,7 @@ async function standIns(page: Page, opts: { on?: boolean; both?: boolean } = {})
           : { ...m, installed: false, wanted: false, percent: 0, loadable: true },
     );
   let job = { id: 'j1', status: 'queued', progress: 0, position: 1, etaSeconds: 120, item: null as null | Record<string, string> };
+  let saved: { id: string; name: string; prompt: string; colors: string[] }[] = [];
   let jobs = 0;
   await page.route(`${SITE}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -120,6 +122,12 @@ async function standIns(page: Page, opts: { on?: boolean; both?: boolean } = {})
         : 'A tall woman in her thirties in a red slip dress, neon rain behind her, slow push-in.';
       return route.fulfill({ json: { choices: [{ message: { content } }] } });
     }
+    if (url.pathname === '/api/styles' && body && (body as { action: string }).action === 'look') return route.fulfill({ json: { look: 'warm dusk light, soft haze, film grain' } });
+    if (url.pathname === '/api/styles' && body) {
+      saved = (body as { saved: typeof saved }).saved;
+      return route.fulfill({ json: { saved } });
+    }
+    if (url.pathname === '/api/styles') return route.fulfill({ json: { presets: STYLE_PRESETS, saved, configured: true } });
     if (url.pathname === '/api/make' && route.request().method() === 'POST') return route.fulfill({ json: cloud });
     if (url.pathname === '/api/make' && url.searchParams.get('id')) {
       cloud = { ...cloud, status: 'done', url: 'https://cdn.test/cloud.png', position: null };
@@ -174,6 +182,12 @@ async function standIns(page: Page, opts: { on?: boolean; both?: boolean } = {})
   });
   return { calls, loaded: (ids: string[]) => (loaded = ids) };
 }
+
+const STYLE_PRESETS = [
+  { id: 'studio', name: 'Clean studio', blurb: 'White sweep, soft light', prompt: 'a clean commercial studio shot', colors: ['#f4f2ee', '#c9c4bb'] },
+  { id: 'neon', name: 'Neon night', blurb: 'Cyberpunk, wet streets', prompt: 'a neon cyberpunk night', colors: ['#2b0f4a', '#14c8e6'] },
+  { id: 'anime', name: 'Anime', blurb: 'Hand-drawn, bright', prompt: 'a bright anime style', colors: ['#ff8a5c', '#5c7cff'] },
+];
 
 async function noSideScroll(page: Page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -492,7 +506,7 @@ test('fast Make with both set up: GPU.ai goes on to its GPU list (Back returns) 
 
 // ---- Simple's other tabs: Lab, AI Center, Gallery
 
-test('Simple: five tabs; the Lab multiplies your prompts on your machine; keep what it made', async ({ page }, info) => {
+test('Simple: six tabs; the Lab multiplies your prompts on your machine; keep what it made', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const { calls } = await standIns(page, { on: true });
@@ -517,7 +531,7 @@ test('Simple: five tabs; the Lab multiplies your prompts on your machine; keep w
   });
   await page.goto(`${SITE}/lite`);
   const tabs = page.getByRole('navigation', { name: 'Sections' });
-  await expect(tabs.getByRole('link')).toHaveText(['Make', 'Lab', 'Live', 'AI Center', 'Gallery']);
+  await expect(tabs.getByRole('link')).toHaveText(['Make', 'Style', 'Lab', 'Live', 'AI Center', 'Gallery']);
   await tabs.getByRole('link', { name: 'Lab' }).click();
   await expect(page).toHaveURL(/#lab$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your prompts, multiplied');
@@ -875,4 +889,55 @@ test('Simple inside Orbit (in a frame): no button back to Orbit, it is already t
   const inside = page.frameLocator('iframe[title="Simple"]');
   await expect(inside.getByLabel('AI machine')).toContainText('off');
   await expect(inside.getByRole('link', { name: 'Orbit' })).toHaveCount(0);
+});
+
+test('Style: a product video sent or from the gallery, a look from tiles, words and a photo, saved, then restyled at its best', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const { calls } = await standIns(page, { on: true });
+  await page.goto(`${SITE}/lite#style`);
+  const pane = page.getByTestId('style');
+  await expect(pane.getByRole('heading', { level: 1 })).toHaveText('Style Changer');
+  await expect(page.locator('#tabs a[data-tab="style"]')).toHaveAttribute('aria-current', 'page');
+  // The steps at the bottom are Make's only.
+  await expect(page.locator('.nav')).toBeHidden();
+
+  // A video from the gallery, then one sent from the phone instead.
+  await pane.getByRole('button', { name: 'From your gallery' }).click();
+  await pane.getByRole('button', { name: 'a dancer on a roof' }).click();
+  await expect(pane.locator('.chip[aria-pressed="true"]')).toHaveText('a dancer on a roof');
+  await pane.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(pane.getByText('Film it now')).toBeVisible();
+  await page.locator('#styfile').setInputFiles({ name: 'sneaker.mp4', mimeType: 'video/mp4', buffer: Buffer.from('fake video') });
+  await expect(pane.locator('.chip[aria-pressed="true"]')).toHaveText('sneaker.mp4');
+  expect(calls.some((c) => c.path === 'machine:/_orbit/studio/uploads')).toBe(true);
+  await pane.getByLabel('What’s the product?').fill('a white sneaker');
+
+  // The look: a tile, your words, and a photo's look read in words.
+  await pane.getByRole('radio', { name: /Neon night/ }).click();
+  await expect(pane.getByRole('radio', { name: /Neon night/ })).toHaveAttribute('aria-checked', 'true');
+  await pane.getByLabel('In your words').fill('rain on glass');
+  await page.locator('#styphoto').setInputFiles({ name: 'mood.png', mimeType: 'image/png', buffer: PNG });
+  await expect(pane.getByLabel('The photo’s look in words')).toHaveValue('warm dusk light, soft haze, film grain');
+  await expect(pane.locator('.sum')).toContainText('Neon night + your words + a photo’s look');
+
+  // Saved as one of your styles: it becomes the look picked.
+  await pane.getByLabel('Save this look').fill('Neon rain');
+  await pane.getByRole('button', { name: 'Save to my styles' }).click();
+  const mine = pane.getByRole('radiogroup', { name: 'Your styles' });
+  await expect(mine.getByRole('radio', { name: /Neon rain/ })).toHaveAttribute('aria-checked', 'true');
+  const save = calls.filter((c) => c.path === '/api/styles' && (c.body as { action?: string })?.action === 'save').at(-1)!.body as { saved: { name: string; prompt: string }[] };
+  expect(save.saved[0]).toMatchObject({ name: 'Neon rain', prompt: 'a neon cyberpunk night; rain on glass; warm dusk light, soft haze, film grain' });
+
+  // Made: Wan VACE's restyle at its best, the product first.
+  await pane.getByRole('button', { name: 'Restyle my video' }).click();
+  await expect.poll(() => calls.find((c) => c.path === 'machine:/_orbit/studio/jobs')?.body).toMatchObject({ kind: 'video', maker: 'vace', task: 'restyle', quality: 'best', videoUpload: 'vid1' });
+  const sent = calls.find((c) => c.path === 'machine:/_orbit/studio/jobs')!.body as { prompt: string };
+  expect(sent.prompt).toBe(
+    'A product video of a white sneaker. Keep the product recognisable: the same shape, proportions, logo and colours, sharp and in focus. Restyle the whole video as a neon cyberpunk night; rain on glass; warm dusk light, soft haze, film grain. Smooth, steady motion, polished advert quality.',
+  );
+  await expect(pane.getByText('Done. It’s in your gallery too.')).toBeVisible({ timeout: 10_000 });
+  await expect(pane.locator('.out video')).toHaveCount(1);
+  await noSideScroll(page);
+  expect(errors).toEqual([]);
 });

@@ -232,6 +232,12 @@ test('Wan VACE: replace and erase find the words with SAM 3.1; restyle, motion a
   assert.deepEqual(x[24].inputs.images, ['46', 0]);
   for (const g of [r, e, GRAPHS.vaceRestyle, x]) assert.deepEqual(node(g, 'CreateVideo').inputs.audio, ['9', 1], 'the clip keeps its sound');
   assert.throws(() => vaceWorkflow({ task: 'dance', prompt: 'x', video: V, width: 16, height: 16, frames: 5 }), /Unknown VACE task/);
+  // Best look (the Style Changer): more steps, nothing else changes.
+  const best = vaceWorkflow({ task: 'restyle', prompt: 'x', video: V, width: 720, height: 1280, frames: 49, best: true, seed: 1 });
+  const usual = vaceWorkflow({ task: 'restyle', prompt: 'x', video: V, width: 720, height: 1280, frames: 49, seed: 1 });
+  assert.equal(usual[21].inputs.steps, 6);
+  assert.equal(best[21].inputs.steps, 10);
+  assert.deepEqual({ ...best[21].inputs, steps: 0 }, { ...usual[21].inputs, steps: 0 });
 });
 
 test('Swap a person: words find who on the first frame; the photo (and a face close-up) go in; shared files', () => {
