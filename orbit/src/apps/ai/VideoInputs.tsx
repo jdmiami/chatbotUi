@@ -46,6 +46,7 @@ export function VideoSource({
   onError,
   hint,
   gallery,
+  film,
 }: {
   ai: LocalAi;
   value: VideoPick | null;
@@ -54,8 +55,11 @@ export function VideoSource({
   hint?: string;
   /** Your gallery: "From your gallery" picks one of your videos (the machine has the file). */
   gallery?: GalleryMedia[];
+  /** "Film it now": the phone's or tablet's camera films a clip right here (elsewhere: a file). */
+  film?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const pick = async (file: File | undefined) => {
@@ -86,6 +90,11 @@ export function VideoSource({
             <button type="button" className="btn ghost" disabled={busy} onClick={() => input.current?.click()}>
               <Icon name="film" size={18} /> {busy ? 'Sending the video…' : 'Add a video'}
             </button>
+            {film && (
+              <button type="button" className="btn ghost" disabled={busy} onClick={() => camera.current?.click()}>
+                <Icon name="camera" size={18} /> Film it now
+              </button>
+            )}
             {gallery && (
               <button type="button" className="btn ghost" aria-expanded={browsing} onClick={() => setBrowsing((v) => !v)}>
                 <Icon name="layers" size={18} /> From your gallery
@@ -117,6 +126,20 @@ export function VideoSource({
           e.target.value = '';
         }}
       />
+      {film && (
+        <input
+          ref={camera}
+          type="file"
+          accept="video/*"
+          capture="environment"
+          hidden
+          aria-label="Film a video"
+          onChange={(e) => {
+            void pick(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+      )}
     </div>
   );
 }

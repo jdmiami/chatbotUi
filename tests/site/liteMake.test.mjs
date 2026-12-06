@@ -2,13 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liteMakePage, LITE_JS } from '../../lib/liteMake.ts';
 import { CENTER_CSS, CENTER_JS } from '../../lib/simpleCenter.ts';
+import { STYLE_COMPOSE_JS, STYLE_CSS, STYLE_JS } from '../../lib/simpleStyle.ts';
+import { composeStylePrompt } from '../../lib/styleChanger.ts';
 
-test('Simple is one small response with all four tabs: no other script or style to fetch, and its script parses', () => {
-  const html = liteMakePage({ css: CENTER_CSS, js: CENTER_JS });
+test('Simple is one small response with all its tabs: no other script or style to fetch, and its script parses', () => {
+  const html = liteMakePage({ css: CENTER_CSS + STYLE_CSS, js: CENTER_JS + STYLE_JS });
   assert.ok(html.startsWith('<!doctype html>'));
   // Still far lighter than Orbit: about a quarter of this once compressed.
-  assert.ok(Buffer.byteLength(html) < 120 * 1024, `the page is ${Buffer.byteLength(html)} bytes`);
+  assert.ok(Buffer.byteLength(html) < 136 * 1024, `the page is ${Buffer.byteLength(html)} bytes`);
   assert.doesNotMatch(CENTER_JS, /\$\{|`/);
+  assert.doesNotMatch(STYLE_JS, /\$\{|`/);
   const script = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
   assert.doesNotThrow(() => new Function(script));
   assert.ok(!script.includes('/*CENTER*/'), 'the tabs are in the script');
@@ -17,6 +20,8 @@ test('Simple is one small response with all four tabs: no other script or style 
   const page = names(LITE_JS);
   const top = [...CENTER_JS.matchAll(/^  (?:function|var) ([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]);
   for (const n of top) assert.ok(!page.has(n), `${n} is already a name in the Make page`);
+  const centerNames = names(CENTER_JS);
+  for (const n of STYLE_JS.matchAll(/^  (?:function|var) ([A-Za-z_$][\w$]*)/gm)) assert.ok(!page.has(n[1]) && !centerNames.has(n[1]), `${n[1]} is already a name in the page`);
   assert.doesNotMatch(html, /<script[^>]+src=/);
   assert.doesNotMatch(html, /<link[^>]+stylesheet/);
   assert.match(html, /viewport-fit=cover/);
@@ -39,4 +44,17 @@ test('every NVIDIA unfiltered writer has a plain name in the fast Make picker', 
   const ids = [...free.matchAll(/'([a-z0-9.-]+\/[a-z0-9.-]+)'/g)].map((m) => m[1]);
   assert.ok(ids.length >= 3, `found ${ids.length}`);
   for (const id of ids) assert.ok(LITE_JS.includes(`'${id}': '`), `${id} has no name in the picker`);
+});
+
+test('Simple’s Style tab writes each job with the same words as Orbit’s Style Changer', () => {
+  const styPrompt = new Function(STYLE_COMPOSE_JS + '; return styPrompt;')();
+  const cases = [
+    { product: 'a perfume bottle', look: 'a luxury advert', words: 'gold dust', fromPhoto: 'warm dusk light' },
+    { product: '', look: '', words: 'neon\n\n  glow', fromPhoto: '' },
+    { product: 'mug', look: '', words: '', fromPhoto: '' },
+    { product: 'x'.repeat(300), look: 'y'.repeat(900), words: 'z'.repeat(900), fromPhoto: 'w'.repeat(900) },
+  ];
+  for (const c of cases) assert.equal(styPrompt(c), composeStylePrompt(c));
+  // It asks for the best look from Wan VACE's restyle.
+  assert.match(STYLE_JS, /maker: 'vace', task: 'restyle', quality: 'best'/);
 });

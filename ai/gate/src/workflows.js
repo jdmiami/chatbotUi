@@ -687,8 +687,11 @@ export const VACE_TASKS = ['replace', 'erase', 'restyle', 'extend', 'motion'];
  *  - extend: the last 17 frames lead and 64 new frames follow (control frames padded with grey and a
  *    mask of ones for the new part, as WanVaceToVideo does), then the clip and the new part are joined.
  * `video` is a prepared clip: `width` × `height`, `frames` frames at 16 fps, with a sound track.
+ * `best`: more sampling steps (10 instead of the blueprint's 6) for a cleaner look, at about 1.6× the time.
  */
-export function vaceWorkflow({ task, prompt, video, width, height, frames, target = '', reference = null, seed = randomSeed(), prefix = 'orbit/video' }) {
+export const VACE_STEPS = 6;
+export const VACE_BEST_STEPS = 10;
+export function vaceWorkflow({ task, prompt, video, width, height, frames, target = '', reference = null, best = false, seed = randomSeed(), prefix = 'orbit/video' }) {
   if (!VACE_TASKS.includes(task)) throw new Error(`Unknown VACE task ${task}`);
   const extend = task === 'extend';
   const length = extend ? VACE_MAX_FRAMES : frames;
@@ -709,7 +712,7 @@ export function vaceWorkflow({ task, prompt, video, width, height, frames, targe
     },
     21: {
       class_type: 'KSampler',
-      inputs: { model: ['3', 0], seed, steps: 6, cfg: 1, sampler_name: 'uni_pc', scheduler: 'simple', positive: ['20', 0], negative: ['20', 1], latent_image: ['20', 2], denoise: 1 },
+      inputs: { model: ['3', 0], seed, steps: best ? VACE_BEST_STEPS : VACE_STEPS, cfg: 1, sampler_name: 'uni_pc', scheduler: 'simple', positive: ['20', 0], negative: ['20', 1], latent_image: ['20', 2], denoise: 1 },
     },
     22: { class_type: 'TrimVideoLatent', inputs: { samples: ['21', 0], trim_amount: ['20', 3] } },
     23: { class_type: 'VAEDecode', inputs: { samples: ['22', 0], vae: ['5', 0] } },

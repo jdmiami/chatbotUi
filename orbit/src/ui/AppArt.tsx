@@ -17,6 +17,7 @@ export type ArtId =
   | 'soreal'
   | 'lab'
   | 'writer'
+  | 'style'
   | 'gallery'
   | 'simple'
   | 'stats'
@@ -38,6 +39,7 @@ const TILES: Record<ArtId, [string, string, string?]> = {
   soreal: ['#ff6a6a', '#c2185b', '#4a148c'],
   lab: ['#ffd36b', '#ff7a59', '#8a2be2'],
   writer: ['#f2c14e', '#7a4a24'],
+  style: ['#ff9ad5', '#3b1f7a'],
   gallery: ['#7fd3ff', '#3a6df0', '#2b1b6e'],
   simple: ['#8b9cff', '#3b3f8f', '#141533'],
   stats: ['#7ee0b5', '#1f8a70', '#12355b'],
@@ -110,6 +112,18 @@ function Glyph({ id, uid }: { id: ArtId; uid: string }) {
           <path d="M44 58 66 22a6 6 0 0 1 9 1l2 3a6 6 0 0 1-1 8L50 62z" fill={INK} />
           <path d="M44 58l6 4-9 6z" fill="#fff1b8" />
           <circle cx="68" cy="30" r="2.5" fill="#7a4a24" />
+        </g>
+      );
+    case 'style':
+      // A film frame split in two: the same bottle, plain on the left and in a new look on the right.
+      return (
+        <g>
+          <rect x="18" y="26" width="64" height="48" rx="6" fill="none" stroke={INK} strokeWidth="5" />
+          <path d="M50 26v48" stroke={INK} strokeWidth="4" />
+          <rect x="52" y="28" width="28" height="44" fill="#ffd6ef" opacity="0.85" />
+          <path d="M30 66V46l4-6h4l4 6v20z" fill={INK} opacity="0.55" />
+          <path d="M58 66V46l4-6h4l4 6v20z" fill={INK} />
+          <circle cx="74" cy="34" r="3" fill="#fff" />
         </g>
       );
     case 'simple':

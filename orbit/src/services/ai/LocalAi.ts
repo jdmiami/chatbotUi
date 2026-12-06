@@ -375,6 +375,8 @@ export interface StudioRequest {
   follow?: number;
   /** A saved character's id (Characters): its description goes first, its sheet pictures stand in for a photo. */
   character?: string;
+  /** Wan VACE: 'best' takes more steps for a cleaner look (the Style Changer). */
+  quality?: 'best';
 }
 
 /** soReal: one shot of a movie (a video made from the last frame of the shot before). */

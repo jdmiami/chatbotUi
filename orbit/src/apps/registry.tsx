@@ -39,6 +39,7 @@ const raw: Record<AppId, () => Promise<{ default: ComponentType<AppProps> }>> = 
   store: () => import('./store/StoreApp'),
   soreal: () => import('./soreal/SoRealApp'),
   writer: () => import('./writer/WriterApp'),
+  style: () => import('./style/StyleApp'),
   lab: () => import('./lab/LabApp'),
   gallery: () => import('./gallery/GalleryApp'),
   simple: () => import('./simple/SimpleApp'),
@@ -177,6 +178,15 @@ export const APPS: Record<AppId, AppMeta> = {
     tile: 'linear-gradient(145deg, #ffe08a, #e0a43a 50%, #6b3a1f)',
     glyph: '#fffaf0',
     component: lazy(loaders.writer),
+  },
+  style: {
+    id: 'style',
+    name: 'Style Changer',
+    description: 'Your product video in a new look: pick a ready-made style, write one, or copy a photo’s look',
+    icon: 'brush',
+    tile: 'linear-gradient(145deg, #ff9ad5, #8b5cff 50%, #22c1e6)',
+    glyph: '#ffffff',
+    component: lazy(loaders.style),
   },
   gallery: {
     id: 'gallery',
