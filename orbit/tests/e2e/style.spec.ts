@@ -12,7 +12,7 @@ const PRESETS = [
   { id: 'anime', name: 'Anime', blurb: 'Hand-drawn, bright', prompt: 'a bright anime style', colors: ['#ff8a5c', '#5c7cff'] },
 ];
 
-async function mockStyle(page: Page, opts: { vace?: 'ready' | 'missing' } = {}) {
+async function mockStyle(page: Page, opts: { vace?: 'ready' | 'missing'; omni?: 'ready' | 'missing' | 'needsToken' } = {}) {
   const posts: { url: string; body: Record<string, unknown> | null }[] = [];
   let saved: Record<string, unknown>[] = [{ id: 'my-old', name: 'Our brand', prompt: 'teal and coral, soft daylight', colors: ['#0f4c5c', '#ff7f6b'] }];
   let installed = opts.vace !== 'missing';
@@ -37,7 +37,8 @@ async function mockStyle(page: Page, opts: { vace?: 'ready' | 'missing' } = {}) 
     const body = req.postData() ? (JSON.parse(req.postData()!) as Record<string, unknown>) : null;
     if (req.method() !== 'GET') posts.push({ url, body });
     const vace = () => ({ id: 'vace', kind: 'videoedit', name: 'Wan VACE', blurb: '', for: null, twoImages: false, needs: ['video'], tasks: ['replace', 'restyle', 'extend', 'motion'], builtIn: false, wanted: wanted || installed, installed, size: 1, percent: installed ? 100 : 40 });
-    if (url === '/_orbit/studio/makers') return route.fulfill({ json: { makers: [vace()] } });
+    const omniMaker = () => ({ ...vace(), id: 'omniweaving', name: 'OmniWeaving', tasks: ['restyle'], installed: opts.omni === 'ready', wanted: false, percent: 0, gated: true, needsToken: opts.omni === 'needsToken', size: 74508222935 });
+    if (url === '/_orbit/studio/makers') return route.fulfill({ json: { makers: opts.omni ? [vace(), omniMaker()] : [vace()] } });
     if (url === '/_orbit/studio/makers/load') {
       wanted = true;
       return route.fulfill({ json: { makers: [vace()] } });
@@ -168,4 +169,63 @@ test('Style Changer: with the AI machine off, the looks are there and it offers 
   await app.getByRole('button', { name: 'Restyle my video' }).click();
   await expect(app.getByRole('alert')).toHaveText('Turn the AI machine on first (at the top).');
   await expectNoHorizontalOverflow(page);
+});
+
+test('Style Changer: OmniWeaving goes on the download list while the AI machine is off, and nothing is turned on', async ({ page }) => {
+  await mockAi(page, 'off');
+  let first: string[] = ['h3-beta6'];
+  const asked: Record<string, unknown>[] = [];
+  // Later routes win: the site's "first" picks (what the machine loads when it next starts).
+  await page.route('**/api/ai', async (route) => {
+    const req = route.request();
+    if (req.method() === 'POST') {
+      const body = req.postDataJSON() as { action?: string; makers?: string[] };
+      asked.push(body);
+      if (body.action === 'first') first = body.makers ?? [];
+    }
+    await route.fulfill({ json: { state: 'off', costPerHour: null, models: [], idle: null, autoOffMinutes: 60, tier: 'standard', tiers: [], picks: { library: [], first } } });
+  });
+  await mockStyle(page);
+  const app = await openStyle(page);
+
+  // Best look is the default; nothing about OmniWeaving is shown until it is picked.
+  await expect(app.getByRole('radio', { name: /Best look/ })).toBeChecked();
+  await expect(app.getByTestId('style-omni-list')).toHaveCount(0);
+  await app.getByRole('radio', { name: /OmniWeaving/ }).check();
+  const list = app.getByTestId('style-omni-list');
+  await expect(list.getByText(/nothing is started or billed by this/)).toBeVisible();
+  await expect(app.getByText(/Not licensed in the EU, UK or South Korea/)).toBeVisible();
+  await list.getByRole('button', { name: 'Download it at next start' }).click();
+  await expect.poll(() => asked.find((b) => b.action === 'first')).toEqual({ action: 'first', makers: ['h3-beta6', 'omniweaving'] });
+  await expect(list.getByText('OmniWeaving will download the next time your AI machine starts. Nothing is running or billed now.')).toBeVisible();
+  expect(asked.some((b) => b.action === 'start')).toBe(false);
+  // Changed its mind: off the list again.
+  await list.getByRole('button', { name: 'Take it off the list' }).click();
+  await expect.poll(() => first).toEqual(['h3-beta6']);
+  await expectNoHorizontalOverflow(page);
+});
+
+test('Style Changer: with the machine on, OmniWeaving is fetched first, then restyles with its own maker', async ({ page }) => {
+  await mockAi(page, 'on');
+  const posts = await mockStyle(page, { omni: 'missing' });
+  const app = await openStyle(page);
+  await app.getByRole('radio', { name: /OmniWeaving/ }).check();
+  await expect(app.getByText('OmniWeaving isn’t on your AI machine yet')).toBeVisible();
+  await expect(app.getByRole('button', { name: 'Restyle my video' })).toBeDisabled();
+  await app.getByRole('button', { name: 'Get it ready' }).click();
+  await expect.poll(() => posts.find((p) => p.url === '/_orbit/studio/makers/load')?.body).toEqual({ id: 'omniweaving', first: true });
+  expect(posts.some((p) => p.url === '/_orbit/studio/jobs')).toBe(false);
+  await expectNoHorizontalOverflow(page);
+});
+
+test('Style Changer: with OmniWeaving installed it is sent as the maker', async ({ page }) => {
+  await mockAi(page, 'on');
+  const posts = await mockStyle(page, { omni: 'ready' });
+  const app = await openStyle(page);
+  await app.getByRole('radio', { name: /OmniWeaving/ }).check();
+  await app.getByRole('button', { name: 'From your gallery' }).click();
+  await app.getByRole('button', { name: 'Use: the sneaker on a turntable' }).click();
+  await app.getByRole('radio', { name: /Anime/ }).click();
+  await app.getByRole('button', { name: 'Restyle my video' }).click();
+  await expect.poll(() => posts.find((p) => p.url === '/_orbit/studio/jobs')?.body).toMatchObject({ kind: 'video', maker: 'omniweaving', task: 'restyle', quality: 'best', videoItem: 'vid7' });
 });

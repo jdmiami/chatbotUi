@@ -1181,6 +1181,22 @@
     "a picture of a forest path",
     "a picture of a city street at night"
    ]
+  },
+  "omniweaving": {
+   "publisher": "Tencent Hunyuan",
+   "base": "OmniWeaving (built on HunyuanVideo 1.5, with a Qwen2.5-VL-7B reader)",
+   "repo": "tencent/HY-OmniWeaving",
+   "code": "https://github.com/Tencent-Hunyuan/OmniWeaving",
+   "license": "Tencent HY Community Licence: not valid in the European Union, the United Kingdom or South Korea. You may not use its results to train another AI model. Its picture reader comes from FLUX.1 Redux (non-commercial licence; the files need a Hugging Face token that accepted it)",
+   "output": "The edited video, same length and motion as yours (up to 81 frames, about 5 s)",
+   "resolution": "480p only",
+   "gpu": "Not tested on your machines yet. Its makers run it on 8 cards; it has a one-card mode that moves parts to memory, so a 48 GB card should manage, slowly",
+   "speed": "Not measured yet. Expect several minutes per clip",
+   "about": "A video editor driven by one sentence, such as “make it a watercolour painting”. Best for changing the whole look of a clip while it keeps the same shapes and movement. About 75 GB of files plus its own Python, downloaded the next time the AI machine starts. Experimental: it has never run here, so try it on a short clip first.",
+   "tryIt": [
+    "Make it a watercolour painting",
+    "Turn it into a clay stop-motion film"
+   ]
   }
  },
  "files": {
@@ -2177,6 +2193,233 @@
    "path": "models/lora.pt",
    "revision": "cda9138d93872ef109d9a74c270184eb3a5acc6e",
    "size": 2800056690
+  },
+  "omniConfig": {
+   "dir": "omni/ckpts",
+   "name": "config.json",
+   "repo": "tencent/HY-OmniWeaving",
+   "path": "config.json",
+   "size": 944
+  },
+  "omniSchedulerConfig": {
+   "dir": "omni/ckpts/scheduler",
+   "name": "scheduler_config.json",
+   "repo": "tencent/HY-OmniWeaving",
+   "path": "scheduler/scheduler_config.json",
+   "size": 354
+  },
+  "omniTransformerConfig": {
+   "dir": "omni/ckpts/transformer",
+   "name": "config.json",
+   "repo": "tencent/HY-OmniWeaving",
+   "path": "transformer/config.json",
+   "size": 2345
+  },
+  "omniTransformer": {
+   "dir": "omni/ckpts/transformer",
+   "name": "diffusion_pytorch_model.safetensors",
+   "repo": "tencent/HY-OmniWeaving",
+   "path": "transformer/diffusion_pytorch_model.safetensors",
+   "size": 33352786312
+  },
+  "omniVaeConfig": {
+   "dir": "omni/ckpts/vae",
+   "name": "config.json",
+   "repo": "tencent/HY-OmniWeaving",
+   "path": "vae/config.json",
+   "size": 462
+  },
+  "omniVae": {
+   "dir": "omni/ckpts/vae",
+   "name": "diffusion_pytorch_model.safetensors",
+   "repo": "tencent/HY-OmniWeaving",
+   "path": "vae/diffusion_pytorch_model.safetensors",
+   "size": 5042560980
+  },
+  "omniTextCkpt": {
+   "dir": "omni/ckpts/text_encoder/ckpt",
+   "name": "text_encoder_model.safetensors",
+   "repo": "tencent/HY-OmniWeaving",
+   "path": "text_encoder/ckpt/text_encoder_model.safetensors",
+   "size": 16584430240
+  },
+  "omniLlmChatTemplate": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "chat_template.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "chat_template.json",
+   "size": 1050
+  },
+  "omniLlmConfig": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "config.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "config.json",
+   "size": 1374
+  },
+  "omniLlmGenerationConfig": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "generation_config.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "generation_config.json",
+   "size": 216
+  },
+  "omniLlmMerges": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "merges.txt",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "merges.txt",
+   "size": 1671839
+  },
+  "omniLlmModel00001": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "model-00001-of-00005.safetensors",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "model-00001-of-00005.safetensors",
+   "size": 3900233256
+  },
+  "omniLlmModel00002": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "model-00002-of-00005.safetensors",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "model-00002-of-00005.safetensors",
+   "size": 3864726320
+  },
+  "omniLlmModel00003": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "model-00003-of-00005.safetensors",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "model-00003-of-00005.safetensors",
+   "size": 3864726424
+  },
+  "omniLlmModel00004": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "model-00004-of-00005.safetensors",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "model-00004-of-00005.safetensors",
+   "size": 3864733680
+  },
+  "omniLlmModel00005": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "model-00005-of-00005.safetensors",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "model-00005-of-00005.safetensors",
+   "size": 1089994880
+  },
+  "omniLlmModelIndex": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "model.safetensors.index.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "model.safetensors.index.json",
+   "size": 57619
+  },
+  "omniLlmPreprocessor": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "preprocessor_config.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "preprocessor_config.json",
+   "size": 350
+  },
+  "omniLlmTokenizer": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "tokenizer.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "tokenizer.json",
+   "size": 7031645
+  },
+  "omniLlmTokenizerConfig": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "tokenizer_config.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "tokenizer_config.json",
+   "size": 5702
+  },
+  "omniLlmVocab": {
+   "dir": "omni/ckpts/text_encoder/llm",
+   "name": "vocab.json",
+   "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "path": "vocab.json",
+   "size": 2776833
+  },
+  "omniByt5Config": {
+   "dir": "omni/ckpts/text_encoder/byt5-small",
+   "name": "config.json",
+   "repo": "google/byt5-small",
+   "path": "config.json",
+   "size": 698
+  },
+  "omniByt5GenerationConfig": {
+   "dir": "omni/ckpts/text_encoder/byt5-small",
+   "name": "generation_config.json",
+   "repo": "google/byt5-small",
+   "path": "generation_config.json",
+   "size": 147
+  },
+  "omniByt5Model": {
+   "dir": "omni/ckpts/text_encoder/byt5-small",
+   "name": "pytorch_model.bin",
+   "repo": "google/byt5-small",
+   "path": "pytorch_model.bin",
+   "size": 1198627927
+  },
+  "omniByt5SpecialTokens": {
+   "dir": "omni/ckpts/text_encoder/byt5-small",
+   "name": "special_tokens_map.json",
+   "repo": "google/byt5-small",
+   "path": "special_tokens_map.json",
+   "size": 2503
+  },
+  "omniByt5TokenizerConfig": {
+   "dir": "omni/ckpts/text_encoder/byt5-small",
+   "name": "tokenizer_config.json",
+   "repo": "google/byt5-small",
+   "path": "tokenizer_config.json",
+   "size": 2593
+  },
+  "omniGlyphColors": {
+   "dir": "omni/ckpts/text_encoder/Glyph-SDXL-v2/assets",
+   "name": "color_idx.json",
+   "repo": "nlpcvcode/Glyph-SDXL-v2",
+   "path": "assets/color_idx.json",
+   "size": 2366
+  },
+  "omniGlyphFonts": {
+   "dir": "omni/ckpts/text_encoder/Glyph-SDXL-v2/assets",
+   "name": "multilingual_10-lang_idx.json",
+   "repo": "nlpcvcode/Glyph-SDXL-v2",
+   "path": "assets/multilingual_10-lang_idx.json",
+   "size": 28098
+  },
+  "omniGlyphByt5": {
+   "dir": "omni/ckpts/text_encoder/Glyph-SDXL-v2/checkpoints",
+   "name": "byt5_model.pt",
+   "repo": "nlpcvcode/Glyph-SDXL-v2",
+   "path": "checkpoints/byt5_model.pt",
+   "size": 877308845
+  },
+  "omniSiglipExtractor": {
+   "dir": "omni/ckpts/vision_encoder/siglip/feature_extractor",
+   "name": "preprocessor_config.json",
+   "repo": "black-forest-labs/FLUX.1-Redux-dev",
+   "path": "feature_extractor/preprocessor_config.json",
+   "size": 394,
+   "gated": true
+  },
+  "omniSiglipConfig": {
+   "dir": "omni/ckpts/vision_encoder/siglip/image_encoder",
+   "name": "config.json",
+   "repo": "black-forest-labs/FLUX.1-Redux-dev",
+   "path": "image_encoder/config.json",
+   "size": 419,
+   "gated": true
+  },
+  "omniSiglipModel": {
+   "dir": "omni/ckpts/vision_encoder/siglip/image_encoder",
+   "name": "model.safetensors",
+   "repo": "black-forest-labs/FLUX.1-Redux-dev",
+   "path": "image_encoder/model.safetensors",
+   "size": 856506120,
+   "gated": true
   }
  },
  "makerDefs": [
@@ -2787,6 +3030,54 @@
     "canvasFlorenceMergesTxt",
     "canvasFlorenceAddedTokensJson",
     "canvasFlorenceModelSafetensors"
+   ]
+  },
+  {
+   "id": "omniweaving",
+   "kind": "videoedit",
+   "name": "OmniWeaving",
+   "blurb": "Restyle or edit a video from words alone, keeping its motion. Optional, experimental, about 75 GB.",
+   "files": [
+    "omniConfig",
+    "omniSchedulerConfig",
+    "omniTransformerConfig",
+    "omniTransformer",
+    "omniVaeConfig",
+    "omniVae",
+    "omniTextCkpt",
+    "omniLlmChatTemplate",
+    "omniLlmConfig",
+    "omniLlmGenerationConfig",
+    "omniLlmMerges",
+    "omniLlmModel00001",
+    "omniLlmModel00002",
+    "omniLlmModel00003",
+    "omniLlmModel00004",
+    "omniLlmModel00005",
+    "omniLlmModelIndex",
+    "omniLlmPreprocessor",
+    "omniLlmTokenizer",
+    "omniLlmTokenizerConfig",
+    "omniLlmVocab",
+    "omniByt5Config",
+    "omniByt5GenerationConfig",
+    "omniByt5Model",
+    "omniByt5SpecialTokens",
+    "omniByt5TokenizerConfig",
+    "omniGlyphColors",
+    "omniGlyphFonts",
+    "omniGlyphByt5",
+    "omniSiglipExtractor",
+    "omniSiglipConfig",
+    "omniSiglipModel"
+   ],
+   "workflow": "omni",
+   "env": "omni",
+   "needs": [
+    "video"
+   ],
+   "tasks": [
+    "restyle"
    ]
   }
  ]

@@ -18,6 +18,8 @@ import '../ai/ai.css';
 import './style.css';
 
 const MAKER = 'vace';
+/** The optional second restyler (OmniWeaving): it can be put on the download list before the machine is on. */
+const OMNI = 'omniweaving';
 const final = (j: StudioJob) => j.status === 'done' || j.status === 'error' || j.status === 'stopped';
 const asMedia = (it: StudioItem): GalleryMedia => ({ id: it.id, kind: it.kind, url: it.url, thumbUrl: it.thumbUrl, width: it.width, height: it.height, label: it.prompt, nsfw: it.nsfw === true || isNsfw(it.prompt), seconds: it.seconds });
 
@@ -71,11 +73,19 @@ export default function StyleApp({ isActive }: AppProps) {
 
   // The video restyler on the machine, and your gallery's videos.
   const [maker, setMaker] = useState<StudioMakerInfo | null>(null);
+  const [omni, setOmni] = useState<StudioMakerInfo | null>(null);
+  const [engine, setEngine] = useState<typeof MAKER | typeof OMNI>(MAKER);
   const [items, setItems] = useState<StudioItem[]>([]);
   useEffect(() => {
     if (!machineOn || !isActive) return;
     const load = () => {
-      ai.studioMakers().then((m) => setMaker(m.find((x) => x.id === MAKER) ?? null), () => {});
+      ai.studioMakers().then(
+        (m) => {
+          setMaker(m.find((x) => x.id === MAKER) ?? null);
+          setOmni(m.find((x) => x.id === OMNI) ?? null);
+        },
+        () => {},
+      );
       ai.studioItems().then(setItems, () => {});
     };
     load();
@@ -153,10 +163,11 @@ export default function StyleApp({ isActive }: AppProps) {
     }
   };
 
-  const loadMaker = async () => {
+  const loadMaker = async (id: string = MAKER) => {
     try {
-      const list = await ai.loadStudioMaker(MAKER, true);
+      const list = await ai.loadStudioMaker(id, true);
       setMaker(list.find((x) => x.id === MAKER) ?? null);
+      setOmni(list.find((x) => x.id === OMNI) ?? null);
     } catch (err) {
       setNote((err as Error).message);
     }
@@ -169,7 +180,7 @@ export default function StyleApp({ isActive }: AppProps) {
     if (!prompt) return setNote('Pick a look first (step 2): a tile, your words, or a photo’s look.');
     setSending(true);
     try {
-      const job = await ai.createStudioJob({ kind: 'video', maker: MAKER, task: 'restyle', quality: 'best', prompt, ...(video.item ? { videoItem: video.item } : { videoUpload: video.upload }) });
+      const job = await ai.createStudioJob({ kind: 'video', maker: engine, task: 'restyle', quality: 'best', prompt, ...(video.item ? { videoItem: video.item } : { videoUpload: video.upload }) });
       setJobs((j) => [job, ...j]);
     } catch (err) {
       setNote((err as Error).message);
@@ -201,7 +212,24 @@ export default function StyleApp({ isActive }: AppProps) {
     { id: 'sy-look', title: 'The look' },
     { id: 'sy-make', title: 'Make it' },
   ];
-  const makerReady = !maker || maker.installed;
+  const makerReady = engine === OMNI ? Boolean(omni?.installed) : !maker || maker.installed;
+  // OmniWeaving can be put on the download list while the machine is off: it comes down at the next start (nothing runs or is billed now).
+  const onList = (status?.picks?.first ?? []).includes(OMNI);
+  const [listing, setListing] = useState(false);
+  const toggleList = async () => {
+    setListing(true);
+    setNote(null);
+    try {
+      const now = status?.picks?.first ?? [];
+      const next = now.includes(OMNI) ? now.filter((id) => id !== OMNI) : [...now, OMNI];
+      setStatus(await ai.setFirstMakers(next));
+      toast(next.includes(OMNI) ? 'OmniWeaving will download the next time your AI machine starts.' : 'OmniWeaving is off the download list.', 'success');
+    } catch (err) {
+      setNote((err as Error).message);
+    } finally {
+      setListing(false);
+    }
+  };
 
   return (
     <div className="st-app sy-app" data-testid="style">
@@ -304,6 +332,53 @@ export default function StyleApp({ isActive }: AppProps) {
         </MagChapter>
 
         <MagChapter n={3} id="sy-make" title="Make it" dek="Best look: the machine takes extra care, so it takes a few minutes longer than a quick edit. You can leave this page; it lands in your gallery.">
+          <fieldset className="sy-engine">
+            <legend>Which restyler</legend>
+            <label className="sy-engine-opt">
+              <input type="radio" name="sy-engine" checked={engine === MAKER} onChange={() => setEngine(MAKER)} />
+              <span>
+                <strong>Best look (recommended)</strong>
+                <small>Keeps every shape of your product. Tried and tested here.</small>
+              </span>
+            </label>
+            <label className="sy-engine-opt">
+              <input type="radio" name="sy-engine" checked={engine === OMNI} onChange={() => setEngine(OMNI)} />
+              <span>
+                <strong>OmniWeaving (optional, experimental)</strong>
+                <small>A second restyler that follows one sentence. About 75 GB, never run here yet, and slower. Not licensed in the EU, UK or South Korea.</small>
+              </span>
+            </label>
+          </fieldset>
+          {engine === OMNI && !machineOn && (
+            <div className="ai-banner" role="status" data-testid="style-omni-list">
+              {onList ? (
+                <p>OmniWeaving will download the next time your AI machine starts. Nothing is running or billed now.</p>
+              ) : (
+                <p>Put OmniWeaving on the download list now, before the machine is on. The 75 GB comes down when you next turn it on; nothing is started or billed by this.</p>
+              )}
+              <button type="button" className="btn" onClick={() => void toggleList()} disabled={listing}>
+                {onList ? 'Take it off the list' : 'Download it at next start'}
+              </button>
+            </div>
+          )}
+          {engine === OMNI && machineOn && !omni?.installed && (
+            <div className="ai-banner" role="status">
+              {!omni ? (
+                <p>OmniWeaving arrives on your AI machine the next time it restarts.</p>
+              ) : omni.needsToken ? (
+                <p>OmniWeaving needs a Hugging Face token on the AI machine that has accepted the FLUX.1 Redux licence.</p>
+              ) : omni.wanted ? (
+                <p>Getting OmniWeaving ready on your AI machine: {omni.percent || 0}%{omni.setup ? ` · ${omni.setup}` : ''}.</p>
+              ) : (
+                <>
+                  <p>OmniWeaving isn’t on your AI machine yet (a one-time download of about 75 GB).</p>
+                  <button type="button" className="btn" onClick={() => void loadMaker(OMNI)}>
+                    Get it ready
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <ul className="sy-sum" aria-label="What will be made">
             <li>
               <span>Video</span>
@@ -318,14 +393,14 @@ export default function StyleApp({ isActive }: AppProps) {
               <span>{[picked?.name, words.trim() && 'your words', photo && 'a photo’s look'].filter(Boolean).join(' + ') || 'none yet'}</span>
             </li>
           </ul>
-          {machineOn && maker && !maker.installed && (
+          {engine === MAKER && machineOn && maker && !maker.installed && (
             <div className="ai-banner" role="status">
               {maker.wanted ? (
                 <p>Getting the video restyler ready on your AI machine: {maker.percent || 0}%.</p>
               ) : (
                 <>
                   <p>The video restyler isn’t on your AI machine yet (a one-time download).</p>
-                  <button type="button" className="btn" onClick={() => void loadMaker()}>
+                  <button type="button" className="btn" onClick={() => void loadMaker(MAKER)}>
                     Get it ready
                   </button>
                 </>
