@@ -52,6 +52,7 @@ label.f{display:block;color:var(--ink2);font-size:14px;margin:14px 0 6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .note{color:var(--ink2);font-size:14px;margin:10px 0 0}
 .note.bad{color:var(--bad)}
+.for{margin:10px 0 0;padding:10px 12px;border:1px solid var(--accent);background:#171a2e;border-radius:12px;font-size:14px;line-height:1.4}
 .nav{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 26%);padding:22px 16px calc(12px + env(safe-area-inset-bottom))}
 .nav .in{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
 .nav .grow{flex:1}
@@ -268,8 +269,9 @@ export const LITE_JS = String.raw`
     var many = sh.providers.length > 1;
     if (sh.step === 'wait') return '<div class="in" role="dialog" aria-label="Turn on"><p class="kick">Turn on</p><h2>One moment</h2><p class="note">Looking…</p></div>';
     if (sh.step === 'error') return '<div class="in" role="dialog" aria-label="Turn on"><p class="kick">Turn on</p><h2>Could not look</h2><p class="note bad">' + esc(sh.err) + '</p>' + acts('', false) + '</div>';
+    var forWho = '<p class="for"><b>For your makers</b> (your AI machine): pictures, videos, 3D, the Style Changer and the Lab. <b>Not the writer:</b> it picks its own small GPU by itself, so you never choose one for it.</p>';
     if (sh.step === 'provider') {
-      return '<div class="in" role="dialog" aria-label="Where to run it"><p class="kick">Turn on</p><h2>Where should it run?</h2><p class="note">You pay by the hour, only while it is on. One machine at a time: to move it, turn it off first.</p>' +
+      return '<div class="in" role="dialog" aria-label="Where should your makers run?"><p class="kick">Turn on</p><h2>Where should your makers run?</h2>' + forWho + '<p class="note">You pay by the hour, only while it is on. One machine at a time: to move it, turn it off first.</p>' +
         sh.providers.map(function (p) {
           return '<button class="gpu" data-provider="' + esc(p.id) + '" aria-pressed="' + (p.id === sh.provider) + '"><span>' + esc(p.label) + '<small>' + esc(p.blurb) + '</small></span><span>' + (p.fromPrice != null ? 'from ' + money(p.fromPrice) : '') + (p.id === sh['default'] ? '<small>usual</small>' : '') + '</span></button>';
         }).join('') + acts('<button class="btn p" data-do="next">Continue</button>', false) + '</div>';
@@ -277,12 +279,12 @@ export const LITE_JS = String.raw`
     if (sh.step === 'speed') {
       var rp = sh.providers.filter(function (p) { return p.id === 'runpod'; })[0];
       var tiers = (rp && rp.tiers) || [];
-      return '<div class="in" role="dialog" aria-label="Pick a speed"><p class="kick">Turn on</p><h2>Pick a speed</h2><p class="note">Runpod gives the machine one of its GPUs, by the hour.</p>' +
+      return '<div class="in" role="dialog" aria-label="Pick a speed for your makers"><p class="kick">Turn on</p><h2>Pick a speed for your makers</h2>' + forWho + '<p class="note">Runpod gives the machine one of its GPUs, by the hour.</p>' +
         tiers.map(function (t) { return '<button class="gpu" data-tier="' + esc(t.id) + '" aria-pressed="' + (t.id === sh.tier) + '"><span>' + esc(t.label) + ' · ' + esc(t.gpuName) + '<small>' + esc(t.speed) + '</small></span><span>' + money(t.pricePerHour) + '</span></button>'; }).join('') +
         acts('<button class="btn p" data-do="go"' + (sh.tier ? '' : ' disabled') + '>Turn on at Runpod</button>', many) + '</div>';
     }
     var list = sh.options;
-    return '<div class="in" role="dialog" aria-label="Pick a GPU"><p class="kick">Turn on</p><h2>Pick a GPU</h2><p class="note">Every GPU free right now, cheapest first.</p>' +
+    return '<div class="in" role="dialog" aria-label="Pick a GPU for your makers"><p class="kick">Turn on</p><h2>Pick a GPU for your makers</h2>' + forWho + '<p class="note">Every GPU free right now, cheapest first.</p>' +
       (list.length ? list.map(function (o) {
         return '<button class="gpu" data-gpu="' + esc(o.gpu) + '" aria-pressed="' + (o.gpu === sh.gpu) + '"><span>' + esc(o.name) + (o.memoryGb ? ' ' + o.memoryGb + ' GB' : '') + '<small>' + esc(o.note) + '</small></span><span>' + money(o.pricePerHour) + (o.gpu === sh.recommended ? '<small>suggested</small>' : '') + '</span></button>';
       }).join('') : '<p class="note">No GPU is free on GPU.ai right now. ' + (many ? 'Go back and try Runpod, or try again in a few minutes.' : 'Try again in a few minutes.') + '</p>') +

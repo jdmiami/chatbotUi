@@ -216,10 +216,15 @@ test('the Writer with the AI machine off: it says the writer has its own GPU; th
   await page.goto('/?open=writer');
   const w = page.locator('.app-window[data-app="writer"]');
   await expect(w).toContainText('own separate GPU');
+  // The GPU you pick is for the makers; the writer chooses its own.
+  await expect(w.getByTestId('wr-gpu-which')).toContainText('for your makers');
   await w.getByRole('button', { name: 'Turn on the AI machine' }).click();
-  const where = page.getByRole('dialog', { name: 'Where should your AI machine run?' });
+  const where = page.getByRole('dialog', { name: 'Where should your makers run?' });
+  await expect(where.getByTestId('gpu-for')).toContainText('Not the writer');
   await where.getByRole('button', { name: 'Continue · GPU.ai' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Pick a GPU for your AI machine' });
+  const sheet = page.getByRole('dialog', { name: 'Pick a GPU for your makers' });
+  await expect(sheet.getByTestId('gpu-for')).toContainText('For your makers');
+  await expect(sheet.getByTestId('gpu-for')).toContainText('Not the writer');
   await expect(sheet.getByRole('radio')).toHaveCount(names.length);
   // Every row is as tall as its words, and no row runs into the next.
   const rows = await sheet.getByRole('radio').evaluateAll((els) => els.map((el) => ({ top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom, fits: el.scrollHeight <= el.clientHeight + 1 })));

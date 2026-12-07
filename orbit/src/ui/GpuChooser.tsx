@@ -164,7 +164,18 @@ function GpuSheet({ ask }: { ask: Ask }) {
     [ask],
   );
 
-  const what = ask.kind === 'canvas' ? 'the drawing machine' : 'your AI machine';
+  const what = ask.kind === 'canvas' ? 'the drawing machine' : 'your makers';
+  // Which machine this GPU is for, said first on every step: the writer's GPU is never picked here.
+  const forWhom =
+    ask.kind === 'canvas' ? (
+      <p className="gpu-for" data-testid="gpu-for">
+        <strong>For Live Draw only.</strong> This GPU runs the drawing machine. Your makers and the writer have their own.
+      </p>
+    ) : (
+      <p className="gpu-for" data-testid="gpu-for">
+        <strong>For your makers</strong> (your AI machine): pictures, videos, 3D, the Style Changer and the Lab. <strong>Not the writer:</strong> it picks its own small GPU by itself, so you never choose one for it.
+      </p>
+    );
   const cancel = (
     <button type="button" className="btn ghost" onClick={() => done(null)}>
       Cancel
@@ -190,6 +201,7 @@ function GpuSheet({ ask }: { ask: Ask }) {
           </div>
         }
       >
+        {forWhom}
         <p className="gpu-lead">You pay by the hour, only while it is on. One machine at a time: to move it, turn it off first.</p>
         <div className="gpu-list" role="radiogroup" aria-label="Where to run it">
           {ask.providers.map((p) => (
@@ -221,6 +233,7 @@ function GpuSheet({ ask }: { ask: Ask }) {
           </div>
         }
       >
+        {forWhom}
         <p className="gpu-lead">Runpod gives the machine one of its GPUs, by the hour. It turns itself off when you stop using it.</p>
         <div className="gpu-list" role="radiogroup" aria-label="Speed">
           {tiers.map((t) => (
@@ -254,6 +267,7 @@ function GpuSheet({ ask }: { ask: Ask }) {
         </div>
       }
     >
+      {forWhom}
       <p className="gpu-lead">
         What GPU.ai has free right now, cheapest first. You pay by the hour while it is on; it turns itself off when you stop using it.
       </p>

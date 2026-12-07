@@ -154,6 +154,7 @@ test.describe('Live Draw', () => {
     const card = win.getByRole('dialog', { name: /become a picture/ });
     await card.getByRole('button', { name: 'Start', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Pick a GPU for the drawing machine' });
+    await expect(sheet.getByTestId('gpu-for')).toContainText('For Live Draw only');
     await expect(sheet).toBeVisible();
     const rows = sheet.getByRole('radio');
     await expect(rows).toHaveCount(3);
