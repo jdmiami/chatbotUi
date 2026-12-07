@@ -2134,7 +2134,10 @@ export function createStudio(o) {
   /** Send one job to ComfyUI. False when ComfyUI can't take it right now (the job keeps its place). */
   async function submit(job) {
     if (job.runner === 'rig' || job.runner === 'omni') {
-      // These programs need the graphics card: ComfyUI lets go of what it holds first.
+      // These programs need the whole graphics card: the chat models and Live draw make way, and
+      // ComfyUI lets go of what it holds first.
+      await unloadChatModels();
+      await o.makeWayForVideo?.().catch(() => {});
       await comfyJson('/free', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ unload_models: true, free_memory: true }) }).catch(() => {});
       comfyHoldsGpu = false;
       loadedMaker = null;
