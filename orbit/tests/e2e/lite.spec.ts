@@ -209,7 +209,10 @@ test('fast Make: turn on with a GPU picked, a video maker put in line, words wri
 
   // Turn on: every GPU first, the suggested one picked; another can be.
   await page.getByRole('button', { name: 'Turn on' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Pick a GPU' });
+  const sheet = page.getByRole('dialog', { name: 'Pick a GPU for your makers' });
+  // It says which machine the GPU is for: the makers, never the writer.
+  await expect(sheet.locator('.for')).toContainText('For your makers');
+  await expect(sheet.locator('.for')).toContainText('Not the writer');
   await expect(sheet.getByRole('button', { name: /A40/ })).toHaveAttribute('aria-pressed', 'true');
   await sheet.getByRole('button', { name: /RTX A6000/ }).click();
   await sheet.getByRole('button', { name: 'Turn on' }).click();
@@ -473,7 +476,7 @@ test('fast Make with Runpod and GPU.ai both set up: Turn on asks where first, th
   const { calls } = await standIns(page, { both: true });
   await page.goto(`${SITE}/lite`);
   await page.getByRole('button', { name: 'Turn on' }).click();
-  const where = page.getByRole('dialog', { name: 'Where to run it' });
+  const where = page.getByRole('dialog', { name: 'Where should your makers run?' });
   await expect(where.getByRole('button', { name: /GPU\.ai/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(where.getByRole('button', { name: /Runpod/ })).toContainText('from $0.59/h');
   await expect(where).toContainText('One machine at a time');
@@ -481,7 +484,7 @@ test('fast Make with Runpod and GPU.ai both set up: Turn on asks where first, th
   await page.screenshot({ path: info.outputPath('lite-where.png') });
   await where.getByRole('button', { name: /Runpod/ }).click();
   await where.getByRole('button', { name: 'Continue' }).click();
-  const speed = page.getByRole('dialog', { name: 'Pick a speed' });
+  const speed = page.getByRole('dialog', { name: 'Pick a speed for your makers' });
   await expect(speed.getByRole('button', { name: /Standard/ })).toHaveAttribute('aria-pressed', 'true');
   await speed.getByRole('button', { name: /Turbo/ }).click();
   await noSideScroll(page);
@@ -495,9 +498,9 @@ test('fast Make with both set up: GPU.ai goes on to its GPU list (Back returns) 
   const { calls } = await standIns(page, { both: true });
   await page.goto(`${SITE}/lite`);
   await page.getByRole('button', { name: 'Turn on' }).click();
-  const where = page.getByRole('dialog', { name: 'Where to run it' });
+  const where = page.getByRole('dialog', { name: 'Where should your makers run?' });
   await where.getByRole('button', { name: 'Continue' }).click();
-  const gpus = page.getByRole('dialog', { name: 'Pick a GPU' });
+  const gpus = page.getByRole('dialog', { name: 'Pick a GPU for your makers' });
   await expect(gpus.getByRole('button', { name: /A40/ })).toHaveAttribute('aria-pressed', 'true');
   await gpus.getByRole('button', { name: 'Back' }).click();
   await expect(where).toBeVisible();

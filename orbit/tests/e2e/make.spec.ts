@@ -355,7 +355,7 @@ test('Make on GPU.ai: Turn it on shows every GPU first; Cancel leaves it off, a 
   const win = await openMakeApp(page);
   const banner = win.locator('.make-banner');
   await banner.getByRole('button', { name: 'Turn it on' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Pick a GPU for your AI machine' });
+  const sheet = page.getByRole('dialog', { name: 'Pick a GPU for your makers' });
   await expect(sheet.getByRole('radio')).toHaveCount(4);
   await expect(sheet.getByRole('radio', { name: /L40S/ })).toHaveAttribute('aria-checked', 'true');
   await expect(sheet.getByRole('radio', { name: /RTX 4000 Ada/ })).toContainText('Too small');
@@ -404,7 +404,7 @@ test('Make with Runpod and GPU.ai both set up: Turn it on asks where to run it, 
   await openOrbit(page);
   const win = await openMakeApp(page);
   await win.locator('.make-banner').getByRole('button', { name: 'Turn it on' }).click();
-  const where = page.getByRole('dialog', { name: 'Where should your AI machine run?' });
+  const where = page.getByRole('dialog', { name: 'Where should your makers run?' });
   await expect(where.getByRole('radio')).toHaveCount(2);
   // The usual one (GPU.ai) is picked; both show what they cost from.
   await expect(where.getByRole('radio', { name: /GPU\.ai/ })).toHaveAttribute('aria-checked', 'true');
@@ -416,7 +416,7 @@ test('Make with Runpod and GPU.ai both set up: Turn it on asks where to run it, 
 
   await where.getByRole('radio', { name: /Runpod/ }).click();
   await where.getByRole('button', { name: 'Continue · Runpod' }).click();
-  const speed = page.getByRole('dialog', { name: 'Pick a speed for your AI machine' });
+  const speed = page.getByRole('dialog', { name: 'Pick a speed for your makers' });
   await expect(speed.getByRole('radio')).toHaveCount(2);
   await expect(speed.getByRole('radio', { name: /Standard/ })).toHaveAttribute('aria-checked', 'true');
   await speed.getByRole('radio', { name: /Turbo/ }).click();
@@ -439,12 +439,12 @@ test('Make with both set up: GPU.ai goes on to its GPU list (Back returns), and 
   const win = await openMakeApp(page);
   const banner = win.locator('.make-banner');
   await banner.getByRole('button', { name: 'Turn it on' }).click();
-  const where = page.getByRole('dialog', { name: 'Where should your AI machine run?' });
+  const where = page.getByRole('dialog', { name: 'Where should your makers run?' });
   // The last place used is preselected, not the usual one.
   await expect(where.getByRole('radio', { name: /Runpod/ })).toHaveAttribute('aria-checked', 'true');
   await where.getByRole('radio', { name: /GPU\.ai/ }).click();
   await where.getByRole('button', { name: 'Continue · GPU.ai' }).click();
-  const gpus = page.getByRole('dialog', { name: 'Pick a GPU for your AI machine' });
+  const gpus = page.getByRole('dialog', { name: 'Pick a GPU for your makers' });
   await expect(gpus.getByRole('radio')).toHaveCount(2);
   await expect(gpus.getByRole('radio', { name: /L40S/ })).toContainText('H3 Max videos run slow');
   // Back to the choice of place, then on again.

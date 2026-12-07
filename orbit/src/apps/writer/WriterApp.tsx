@@ -155,6 +155,9 @@ export default function WriterApp({ isActive }: AppProps) {
                   <strong>Two machines work here.</strong> Your AI machine runs the Lab and this page: turn it on first. The writer then gets its <strong>own separate GPU</strong> on GPU.ai, the cheapest one it fits on (cents an hour). It turns
                   on by itself when the Lab needs prompts and off again once the line is full. It never shares your AI machine’s GPU.
                 </p>
+                <p data-testid="wr-gpu-which">
+                  The GPU you pick next is <strong>for your makers</strong> (the AI machine). You never pick the writer’s GPU: it chooses its own.
+                </p>
                 <SpeedChoice {...speed} />
                 <button type="button" className="btn primary" onClick={() => void turnOn()} disabled={powering}>
                   {powering ? 'Turning on…' : 'Turn on the AI machine'}
