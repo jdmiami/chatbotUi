@@ -46,12 +46,16 @@ async function setup({ hfToken = 'hf_test', install = true, envReady = true } = 
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'omni-'));
   for (const f of [...FILES.image, ...FILES.video]) await place(dir, f);
   if (install) for (const k of OMNI.files) await place(dir, REAL[k]);
-  const state = { prompts: [], ffmpeg: [], runs: [], ensured: 0, failNext: null, envReady };
+  const state = { prompts: [], ffmpeg: [], runs: [], ensured: 0, failNext: null, envReady, unloaded: [], madeWay: 0 };
   const fetchImpl = async (url, init = {}) => {
     const u = new URL(url);
     if (u.hostname === 'huggingface.co') return new Response('nope', { status: 404 });
     if (u.pathname === '/system_stats') return Response.json({});
-    if (u.pathname === '/api/ps') return Response.json({ models: [] });
+    if (u.pathname === '/api/ps') return Response.json({ models: [{ name: 'chat-model' }] });
+    if (u.pathname === '/api/generate') {
+      state.unloaded.push(JSON.parse(init.body));
+      return Response.json({});
+    }
     if (u.pathname === '/prompt') {
       state.prompts.push(JSON.parse(init.body).prompt);
       return Response.json({ prompt_id: `p${state.prompts.length}` });
@@ -97,7 +101,7 @@ async function setup({ hfToken = 'hf_test', install = true, envReady = true } = 
     busy: () => false,
     remove: async () => {},
   };
-  const studio = createStudio({ dir, files: FILES, fetchImpl, WebSocketImpl: null, log: quiet, pollMs: 50, retryMs: 20, probe, ffmpeg, hfToken, liveEnvs, runOmni, nsfwDelayMs: 1e9, statfs: async () => ({ bavail: 1e8, bsize: 1024 ** 2 }) });
+  const studio = createStudio({ dir, files: FILES, fetchImpl, WebSocketImpl: null, log: quiet, pollMs: 50, retryMs: 20, probe, ffmpeg, hfToken, liveEnvs, runOmni, makeWayForVideo: async () => { state.madeWay += 1; }, nsfwDelayMs: 1e9, statfs: async () => ({ bavail: 1e8, bsize: 1024 ** 2 }) });
   studio.start();
   return { dir, state, studio };
 }
@@ -191,6 +195,9 @@ test('a restyle runs as its own program on the prepared clip, never in ComfyUI, 
   assert.equal(run.env.HF_HUB_OFFLINE, '1', 'nothing is fetched while it runs');
   delete process.env.GATEWAY_SECRET;
   assert.equal(state.prompts.length, 0, 'nothing went to ComfyUI');
+  // The chat models and Live draw let go of the graphics card before it starts.
+  assert.deepEqual(state.unloaded[0], { model: 'chat-model', keep_alive: 0 });
+  assert.equal(state.madeWay, 1);
   assert.equal(await fs.readFile(path.join(dir, 'output', done.item.file), 'utf8'), 'mp4-restyled');
   assert.equal(done.item.kind, 'video');
   assert.equal(done.item.prompt, 'a watercolour painting');
