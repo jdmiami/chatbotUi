@@ -128,6 +128,50 @@ test.describe('Orbit 0.5', () => {
     expect(errors).toEqual([]);
   });
 
+  test('panels keep keyboard focus inside, and a machine that fails to start says why', async ({ page }) => {
+    await mockAi(page, 'off');
+    await page.route('**/api/ai/gpus?machine=ai', (r) =>
+      r.fulfill({
+        json: {
+          providers: [
+            { id: 'gpuai', label: 'GPU.ai', blurb: 'Pick any GPU.', fromPrice: 0.45 },
+            {
+              id: 'runpod',
+              label: 'Runpod',
+              blurb: 'Standard or Turbo.',
+              fromPrice: 0.59,
+              tiers: [{ id: 'standard', label: 'Standard', gpuName: 'A40 48 GB', pricePerHour: 0.59, speed: 'normal speed' }],
+            },
+          ],
+        },
+      }),
+    );
+    const errors = await openOrbit(page);
+    const home = page.getByRole('main', { name: 'Home' });
+    await openRoom(page, 'Computers');
+    const panel = page.getByRole('dialog', { name: 'Computers' });
+    // Tab and Shift+Tab go round the panel and never reach the home behind it.
+    for (let i = 0; i < 14; i++) await page.keyboard.press(i % 3 ? 'Tab' : 'Shift+Tab');
+    expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+
+    // Starting fails at the server: the machine panel comes back with the reason.
+    await page.route('**/api/ai', (r) =>
+      r.request().method() === 'POST' ? r.fulfill({ status: 500, json: { error: 'No GPUs are free right now.' } }) : r.fallback(),
+    );
+    await home.getByRole('button', { name: /^AI machine · Off/ }).click();
+    await page.getByRole('dialog', { name: 'AI machine' }).getByRole('button', { name: 'Turn on…' }).click();
+    const where = page.getByRole('dialog', { name: /Where should/ });
+    await where.getByRole('radio', { name: /Runpod/ }).click();
+    await where.getByRole('button', { name: /^Continue · Runpod/ }).click();
+    await page.getByRole('button', { name: /^Turn on at Runpod/ }).click();
+    const machine = page.getByRole('dialog', { name: 'AI machine' });
+    await expect(machine.getByRole('alert')).toBeVisible();
+    // (Only the refused start itself, which this test asked for.)
+    expect(errors.filter((e) => !e.includes('status of 500'))).toEqual([]);
+  });
+
   test('full motion: the ring turns and comes to rest on the next room', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));

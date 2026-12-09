@@ -69,6 +69,25 @@ export function Home({ hidden }: { hidden: boolean }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [machineOpen, setMachineOpen] = useState(false);
   const [ai, setAi] = useState<AiMachineStatus | null>(null);
+  const [machineError, setMachineError] = useState('');
+
+  // Turning on asks which GPU first, with its price (cancelling leaves it off). The panel closes for
+  // that chooser; if starting fails it opens again with the reason.
+  const startMachine = useCallback(() => {
+    setMachineOpen(false);
+    setMachineError('');
+    getLocalAi()
+      .power('start')
+      .then((st) => {
+        setAi(st);
+        cue('send');
+      })
+      .catch((e: unknown) => {
+        setMachineError((e as Error)?.message || 'That did not work. Try again.');
+        setMachineOpen(true);
+        cue('error');
+      });
+  }, []);
 
   const open = useCallback(
     (r: Room) => {
@@ -225,7 +244,18 @@ export function Home({ hidden }: { hidden: boolean }) {
           }}
         />
       )}
-      {machineOpen && <MachinePanel ai={ai} onClose={() => setMachineOpen(false)} onChange={setAi} />}
+      {machineOpen && (
+        <MachinePanel
+          ai={ai}
+          startError={machineError}
+          onStart={startMachine}
+          onClose={() => {
+            setMachineOpen(false);
+            setMachineError('');
+          }}
+          onChange={setAi}
+        />
+      )}
     </main>
   );
 }
@@ -233,14 +263,40 @@ export function Home({ hidden }: { hidden: boolean }) {
 /** A stacked-pixel panel: the slab plus darker copies stepped behind it. */
 function Slab({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  // Focus goes in once (status refreshes must not pull it back), stays inside, and returns afterwards.
   useEffect(() => {
-    panel.current?.querySelector<HTMLElement>('button')?.focus();
+    const prev = document.activeElement as HTMLElement | null;
+    const el = panel.current;
+    el?.querySelector<HTMLElement>('button')?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        closeRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !el) return;
+      const all = Array.from(el.querySelectorAll<HTMLElement>('button, [href]')).filter((n) => !n.hasAttribute('disabled'));
+      if (!all.length) return;
+      const first = all[0];
+      const last = all[all.length - 1];
+      if (!el.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      if (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) prev?.focus?.();
+    };
+  }, []);
   return (
     <div className="o6-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="o6-slab" role="dialog" aria-modal="true" aria-label={label} ref={panel}>
@@ -275,23 +331,34 @@ function RoomPanel({ room, onClose, onPick }: { room: Room; onClose: () => void;
   );
 }
 
-function MachinePanel({ ai, onClose, onChange }: { ai: AiMachineStatus | null; onClose: () => void; onChange: (s: AiMachineStatus) => void }) {
+function MachinePanel({
+  ai,
+  startError,
+  onStart,
+  onClose,
+  onChange,
+}: {
+  ai: AiMachineStatus | null;
+  startError: string;
+  onStart: () => void;
+  onClose: () => void;
+  onChange: (s: AiMachineStatus) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [confirmOff, setConfirmOff] = useState(false);
-  const [error, setError] = useState('');
+  const [stopError, setError] = useState('');
+  const error = stopError || startError;
   const state = ai?.state ?? 'off';
   const isOn = state === 'on' || state === 'starting' || state === 'downloading';
 
-  const power = async (action: 'start' | 'stop') => {
+  const turnOff = async () => {
     setBusy(true);
     setError('');
     try {
-      // Turning on asks which GPU first, with its price; cancelling leaves it off.
-      if (action === 'start') onClose();
-      const s = await getLocalAi().power(action);
+      const s = await getLocalAi().power('stop');
       onChange(s);
-      cue(action === 'start' ? 'send' : 'done');
-      if (action === 'stop') onClose();
+      cue('done');
+      onClose();
     } catch (e) {
       setError((e as Error).message || 'That did not work. Try again.');
       cue('error');
@@ -318,7 +385,7 @@ function MachinePanel({ ai, onClose, onChange }: { ai: AiMachineStatus | null; o
       )}
       <div className="o6-slab-actions">
         {!isOn && state !== 'unconfigured' && (
-          <button type="button" className="o6-btn o6-open" disabled={busy} onClick={() => power('start')}>
+          <button type="button" className="o6-btn o6-open" disabled={busy} onClick={onStart}>
             Turn on…
           </button>
         )}
@@ -328,7 +395,7 @@ function MachinePanel({ ai, onClose, onChange }: { ai: AiMachineStatus | null; o
           </button>
         )}
         {isOn && confirmOff && (
-          <button type="button" className="o6-btn o6-danger" disabled={busy} onClick={() => power('stop')}>
+          <button type="button" className="o6-btn o6-danger" disabled={busy} onClick={turnOff}>
             Yes, turn it off
           </button>
         )}
