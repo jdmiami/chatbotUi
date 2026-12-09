@@ -241,7 +241,9 @@ function drawFx(g,fx,k){g.save();g.globalCompositeOperation='lighter';for(const 
       const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`rgba(255,240,200,${e.a})`);gr.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=gr;g.beginPath();g.moveTo(x0+px*w0,y0+py*w0);g.lineTo(x1+px*w1,y1+py*w1);g.lineTo(x1-px*w1,y1-py*w1);g.lineTo(x0-px*w0,y0-py*w0);g.fill();continue}
     const x=e.x*k,y=e.y*k,r=Math.max(2,e.r*k),gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${e.c[0]},${e.c[1]},${e.c[2]},${e.a})`);gr.addColorStop(1,`rgba(${e.c[0]},${e.c[1]},${e.c[2]},0)`);g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}g.restore()}
 
-/* ---------- the page ---------- */
+/* ---------- the page (only when the design-sheet markup is present) ---------- */
+window.__orbit={drawThing,getV,getBake,drawFx,renderObj,putObj,prep,bake,V,M,MATS,ramp};
+if(document.getElementById('stage')&&document.getElementById('objs')){
 const RING=[['make','Make','Pictures, videos and restyles','#ff3ea5'],['movies','Movies','soReal and the Lab, with the Writer','#a77bff'],['draw','Draw','Live Draw and Flipbook','#ffd23f'],['gallery','Gallery','Everything you have made','#ffb347'],['store','Store','Add and remove makers','#ff3ea5'],['computers','Computers','Code, desktops, Talk and Playground','#7dff6a'],['settings','Settings','Settings, money and usage','#2de2e6']];
 const FR={movies:3};
 const stage=document.getElementById('stage'),cv=document.getElementById('world'),ctx=cv.getContext('2d'),buf=document.createElement('canvas'),bg=buf.getContext('2d');
@@ -298,6 +300,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.target===stage)onStage
 document.querySelectorAll('#choices .choice').forEach(b=>b.onclick=()=>{document.querySelectorAll('#choices .choice').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');blip(740)});
 const tilt=()=>{if(still)return;document.querySelectorAll('[data-tilt]').forEach(el=>{const r=el.getBoundingClientRect(),p=((r.top+r.height/2)-innerHeight/2)/innerHeight;el.style.setProperty('--t',Math.max(-1,Math.min(1,p)).toFixed(3))})};
 addEventListener('scroll',tilt,{passive:true});tilt();
-window.__orbitReady=true;window.__orbit={drawThing,getV,drawFx};
+window.__orbitReady=true;
 requestAnimationFrame(frame);
+}
 }

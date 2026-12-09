@@ -10,8 +10,15 @@ drawn rotated, squashed for the camera pitch and lifted a little above the one b
 easy; the *art* is what makes it look good or bad. The first attempt used 16x16 blocks of flat colour
 and the owner called it "extremely subpar". Everything below fixed that.
 
-`reference-engine.js` in this folder is the working engine and the eight objects from the approved design
-sheet. Build the real objects from it rather than starting again.
+Files in this folder:
+
+- `reference-engine.js`: the working engine and the eight objects from the approved design sheet. Build
+  the real objects from it rather than starting again. It loads on any page: it sets
+  `window.__orbit` (`drawThing`, `getV`, `getBake`, `drawFx`, `V`, `M`, ...) and only starts the
+  home-ring demo when the design-sheet markup (`#stage`, `#objs`) is present.
+- `design-sheet.html`: the full approved design sheet (ring, panel, objects, decisions), engine included.
+- `turnaround.cjs`: `node turnaround.cjs out.png [make,movies,...,gpu:1]` renders each object from the
+  front, two three-quarter views and the back (step 6 below).
 
 ## 1. Resolution: chunky but with room for detail
 
