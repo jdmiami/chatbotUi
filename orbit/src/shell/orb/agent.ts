@@ -290,9 +290,9 @@ export function submitField(el: HTMLElement) {
   el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
 }
 
-/** The scroller under the main content (the active app's, or the home path). */
+/** The scroller under the main content (the active app's; the home ring does not scroll). */
 export function mainScroller(skip?: Element | null): HTMLElement | null {
-  const candidates = [...document.querySelectorAll<HTMLElement>('.app-window:not([data-hidden="true"]) *, .o5-path')].filter((el) => {
+  const candidates = [...document.querySelectorAll<HTMLElement>('.app-window:not([data-hidden="true"]) *')].filter((el) => {
     if (skip?.contains(el)) return false;
     const s = getComputedStyle(el);
     return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 40 && el.clientHeight > 120;

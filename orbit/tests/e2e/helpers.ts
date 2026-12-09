@@ -85,12 +85,21 @@ export async function openApp(page: Page, id: OrbitApp) {
   return win;
 }
 
-/** Back to the home path, through the Index. */
+/** Back home (the ring), through the Index. */
 export async function goHome(page: Page) {
   const index = await openIndex(page);
   await index.locator('.o5-index-list').getByRole('button', { name: /^00\s+Home/ }).click();
   await expect(index).toHaveCount(0);
   await expect(page.getByRole('main', { name: 'Home' })).toHaveAttribute('data-hidden', 'false');
+}
+
+/** On the ring home: turn until the named room is at the front (as the arrow buttons do), then open it. */
+export async function openRoom(page: Page, name: string) {
+  const home = page.getByRole('main', { name: 'Home' });
+  const front = home.locator('.o6-name');
+  for (let i = 0; i < 8 && (await front.textContent())?.trim() !== name; i++) await home.getByRole('button', { name: 'Turn right' }).click();
+  await expect(front).toHaveText(name);
+  await home.getByRole('button', { name: `Open ${name}` }).click();
 }
 
 export function appWindow(page: Page, id: 'terminal' | 'editor' | 'agent' | 'settings') {

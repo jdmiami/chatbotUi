@@ -165,7 +165,7 @@ test.describe('the orb', () => {
     await expect(panel.getByRole('list', { name: 'What happened' })).toContainText('each line opens an app');
     expect(asked).toHaveLength(1);
     expect(asked[0].text).toContain('Text on screen');
-    // What the home path shows: its greeting and where you are.
+    // What the home shows: its greeting and where you are.
     expect(asked[0].text).toMatch(/Good (morning|afternoon|evening|night)\./);
     expect(asked[0].text).toContain('demo workspace');
     expect(errors).toEqual([]);
@@ -492,8 +492,8 @@ test.describe('the orb', () => {
   test('as a cursor: what it passes over lights up, and setting it down there presses it', async ({ page }) => {
     const { errors } = await openWithOrb(page, { orbFollow: false });
     const start = await settled(page);
-    // The Begin link on the home path.
-    const begin = page.getByRole('button', { name: 'Begin' });
+    // The home ring's "Turn right" button.
+    const begin = page.getByRole('button', { name: 'Turn right' });
     const r = (await begin.boundingBox())!;
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
@@ -501,8 +501,8 @@ test.describe('the orb', () => {
     await expect(begin).toHaveAttribute('data-orb-hover', '');
     await page.waitForTimeout(350);
     await page.mouse.up();
-    // Pressed: the path scrolls on to its first chapter.
-    await expect(page.getByRole('heading', { name: 'Continue' })).toBeInViewport();
+    // Pressed: the ring turns to the next room.
+    await expect(page.getByRole('main', { name: 'Home' }).locator('.o6-name')).toHaveText('Movies');
     await expect(page.locator('[data-orb-hover]')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
