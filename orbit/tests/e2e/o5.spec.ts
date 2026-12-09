@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, openApp, openOrbit } from './helpers';
+import { expectNoHorizontalOverflow, openApp, openOrbit, openRoom } from './helpers';
 import { mockAi } from './aiMocks';
 
-/** Orbit 0.5 (MagStyle), the only look. The path home, the index, the line at the bottom, tucked headers. */
+/** Orbit 0.5 (MagStyle), the only look. The ring home, the index, the line at the bottom, tucked headers. */
 
 /** Orbit 0.5 is on from the start; open Settings (some tests carry on from it). */
 async function openSettings(page: Page) {
@@ -46,7 +46,7 @@ test.describe('Orbit 0.5', () => {
     await ctx.close();
   });
 
-  test('the path is home: chapters instead of icons, and no dock', async ({ page }) => {
+  test('the ring is home: seven rooms around the AI machine, and no dock', async ({ page }) => {
     await mockAi(page, 'off');
     const errors = await openOrbit(page);
     await openSettings(page);
@@ -56,34 +56,97 @@ test.describe('Orbit 0.5', () => {
     await index.getByRole('button', { name: /Home/ }).click();
     await expect(index).toHaveCount(0);
     const home = page.getByRole('main', { name: 'Home' });
-    await expect(home.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening|night)\.$/);
-    await expect(home).toContainText('your AI machine is resting');
+    await expect(home.getByRole('heading', { level: 1 })).toHaveText('Orbit 0.6');
+    await expect(home).toContainText(/Good (morning|afternoon|evening|night)\. You are in the demo workspace\./);
+    await expect(home.getByRole('button', { name: /^AI machine · Off/ })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Dock' })).toHaveCount(0);
-    for (const t of ['Continue', 'Talk', 'Make', 'Build', 'Tune']) await expect(home.getByRole('heading', { name: t })).toBeAttached();
+    await expect(home.getByRole('navigation', { name: 'Rooms' }).getByRole('button')).toHaveCount(7);
+    // The front room's name, and what is still open to go back to.
+    await expect(home.locator('.o6-name')).toHaveText('Make');
+    await expect(home.getByRole('button', { name: 'Back to Settings' })).toBeVisible();
+    await expect(home.locator('canvas')).toBeVisible();
     await expectNoHorizontalOverflow(page);
-    await expectTappable(page, '.o5-path');
+    await expectTappable(page, '.o6-top');
+    await expectTappable(page, '.o6-foot');
+    // The name and buttons sit clear of the Index line at the bottom.
+    const ctrl = (await home.getByRole('button', { name: 'Open Make' }).boundingBox())!;
+    const line = (await page.getByRole('button', { name: /^Index/ }).boundingBox())!;
+    expect(ctrl.y + ctrl.height).toBeLessThanOrEqual(line.y + 12);
     expect(errors).toEqual([]);
   });
 
-  test('walk the path: Begin scrolls to chapter one, a chapter link opens the app, the line goes home', async ({ page }) => {
+  test('turn the ring: a room with several apps opens a panel, a room with one opens straight away', async ({ page }) => {
     await mockAi(page, 'on');
     const errors = await openOrbit(page);
-    await openSettings(page);
+    const home = page.getByRole('main', { name: 'Home' });
+    await home.getByRole('button', { name: 'Turn right' }).click();
+    await expect(home.locator('.o6-name')).toHaveText('Movies');
+    await home.getByRole('button', { name: 'Turn left' }).click();
+    await expect(home.locator('.o6-name')).toHaveText('Make');
+    // Arrow keys turn it too.
+    await page.keyboard.press('ArrowLeft');
+    await expect(home.locator('.o6-name')).toHaveText('Settings');
+    await page.keyboard.press('ArrowRight');
+
+    // Movies holds three apps: a panel to pick from; Escape closes it.
+    await home.getByRole('button', { name: 'Turn right' }).click();
+    await home.getByRole('button', { name: 'Open Movies' }).click();
+    const panel = page.getByRole('dialog', { name: 'Movies' });
+    await expect(panel.locator('.o6-app')).toHaveCount(3);
+    await expectTappable(page, '.o6-slab');
+    await expectNoHorizontalOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+
+    // Computers: pick Talk from its panel.
+    await openRoom(page, 'Computers');
+    await page.getByRole('dialog', { name: 'Computers' }).getByRole('button', { name: /^Talk/ }).click();
+    await expect(page.locator('.app-window[data-app="ai"] .ai-composer')).toBeVisible();
+
+    // The Gallery is one app: it opens straight away.
     await page.getByRole('button', { name: /^Index/ }).click();
     await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Home/ }).click();
-    await page.getByRole('button', { name: 'Begin' }).click();
-    await expect(page.getByRole('heading', { name: 'Continue' })).toBeInViewport();
-    // Settings is still open: it is the thing to continue.
-    await page.getByRole('main', { name: 'Home' }).getByRole('button', { name: /^Settings/ }).first().click();
-    await expect(page.locator('.app-window[data-app="settings"]')).toBeVisible();
+    await expect(home.getByRole('button', { name: 'Back to Talk' })).toBeVisible();
+    await openRoom(page, 'Gallery');
+    await expect(page.locator('.app-window[data-app="gallery"]')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 
-    await page.getByRole('button', { name: /^Index/ }).click();
-    const index = page.getByRole('dialog', { name: 'Index' });
-    await expect(index.getByRole('region', { name: 'Open now' })).toContainText('Settings');
-    await expectTappable(page, '.o5-index');
-    await expectNoHorizontalOverflow(page);
-    await index.getByRole('button', { name: /Talk/ }).click();
-    await expect(page.locator('.app-window[data-app="ai"] .ai-composer')).toBeVisible();
+  test('the AI machine panel: on, with its price; turning off asks first', async ({ page }) => {
+    const calls: Record<string, unknown>[] = [];
+    await mockAi(page, 'on', calls);
+    const errors = await openOrbit(page);
+    const home = page.getByRole('main', { name: 'Home' });
+    await home.getByRole('button', { name: /^AI machine · On · \$\d+\.\d\d\/h/ }).click();
+    const panel = page.getByRole('dialog', { name: 'AI machine' });
+    await expect(panel).toContainText(/On · \$\d+\.\d\d\/h/);
+    await panel.getByRole('button', { name: 'Turn off' }).click();
+    await expect(panel).toContainText('Anything it is making now will stop.');
+    expect(calls).toHaveLength(0);
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expect(panel).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('full motion: the ring turns and comes to rest on the next room', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await mockAi(page, 'off');
+    await page.addInitScript(() =>
+      localStorage.setItem('orbit:shell:v1', JSON.stringify({ state: { settings: { orb: false, motion: 'full', motionPicked: true, introSeen: true } }, version: 0 })),
+    );
+    await page.goto('/');
+    const home = page.getByRole('main', { name: 'Home' });
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+    // A swipe from right to left across the ring brings the next room round.
+    const box = (await home.locator('.o6-stage').boundingBox())!;
+    const y = box.y + box.height * 0.5;
+    await page.mouse.move(box.x + box.width * 0.7, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.25, y, { steps: 20 });
+    await page.mouse.up();
+    await expect(home.locator('.o6-name')).not.toHaveText('Make');
+    await expect(home.locator('canvas')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -104,23 +167,6 @@ test.describe('Orbit 0.5', () => {
     await expect(win).toHaveAttribute('data-chrome', 'hidden');
     await page.mouse.wheel(0, -300);
     await expect(win).toHaveAttribute('data-chrome', 'shown');
-  });
-
-  test('full motion: pages carry their depth as they scroll', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await mockAi(page, 'off');
-    await page.addInitScript(() =>
-      localStorage.setItem('orbit:shell:v1', JSON.stringify({ state: { settings: { orb: false, motion: 'full', motionPicked: true, introSeen: true } }, version: 0 })),
-    );
-    await page.goto('/');
-    const path = page.getByRole('main', { name: 'Home' });
-    const talk = page.locator('#o5-talk');
-    await expect.poll(() => talk.evaluate((el) => Number(el.style.getPropertyValue('--p')))).toBeGreaterThan(0.5);
-    await path.evaluate((el) => el.scrollTo(0, (document.getElementById('o5-talk') as HTMLElement).offsetTop));
-    await expect.poll(() => talk.evaluate((el) => Math.abs(Number(el.style.getPropertyValue('--p'))))).toBeLessThan(0.2);
-    await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
-    expect(errors).toEqual([]);
   });
 
   test('the index asks before closing an app with unsaved work, and keeps keyboard focus inside', async ({ page }) => {

@@ -99,6 +99,9 @@ Per view angle (16 buckets, baked lazily and cached; lights stay fixed while the
 - **Ring motion**: one object per 40% of the stage width dragged; a quick flick (over 0.3 px/ms) moves
   one object; release settles with a time-based ease (`1 - exp(-dt/150ms)`), so 60 Hz and 120 Hz
   screens feel the same. Faster mappings felt like the ring was flying past.
+- **Slow devices** (the app's `orbit/src/shell/o6/stage.ts`): each frame's drawing time is measured;
+  after 1.5 s of frames over 20 ms the ring goes lite for good (no sway, no motes), so still objects
+  come from the picture store. On a 4× slowed processor that took still frames from 150 ms to 33 ms.
 - **Ground**: a coloured pool of light under each object, a faint mirrored reflection (about 14%), the
   dotted orbit path, twinkling stars and drifting motes. Objects further back get a violet fog, not transparency.
 - Glass is never solid: carve it away and leave one or two short diagonal glints. Long or crossing streaks

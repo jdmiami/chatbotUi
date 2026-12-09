@@ -11,7 +11,7 @@ import { ControlCenter } from './ControlCenter';
 import { Toasts } from './Toasts';
 import { AiOffWarning } from './AiOffWarning';
 import { IntroSheet } from './IntroSheet';
-import { Path } from './o5/Path';
+import { Home } from './o6/Home';
 import { Handle } from './o5/Handle';
 import { IndexMenu } from './o5/IndexMenu';
 import { useChromeOnScroll } from './o5/chrome';
@@ -46,7 +46,7 @@ export function Shell() {
         } as React.CSSProperties
       }
     >
-      <Path hidden={inApp} />
+      <Home hidden={inApp} />
       <AppHost />
       <Handle />
       {overlay === 'index' && <IndexMenu />}

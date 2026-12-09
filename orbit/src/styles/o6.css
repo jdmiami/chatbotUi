@@ -1,0 +1,335 @@
+/*
+ * Orbit 0.6: the home is a ring of sprite-stacked pixel objects in a dark void (shell/o6).
+ * Neon night colours, one clean font, stacked-pixel slabs and buttons that press into their slab.
+ * The home is always the night void; there is no light version (Simple is the light option).
+ */
+.o6-home {
+  --o6-bg: #0b0820;
+  --o6-bg2: #120b2e;
+  --o6-ink: #f1ecff;
+  --o6-ink2: #b8afd9;
+  --o6-pink: #ff3ea5;
+  --o6-cyan: #2de2e6;
+  --o6-yel: #ffd23f;
+  --o6-slab: #1c1446;
+  --o6-edge: #3a2a86;
+  --o6-font: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--o6-ink);
+  font-family: var(--o6-font);
+  background: radial-gradient(120% 80% at 50% 66%, #1d1150 0%, var(--o6-bg2) 45%, var(--o6-bg) 80%);
+  color-scheme: dark;
+  transition: opacity var(--dur-o5, 520ms) var(--ease-o5, ease), transform var(--dur-o5, 520ms) var(--ease-o5, ease),
+    filter var(--dur-o5, 520ms) var(--ease-o5, ease);
+}
+.o6-home[data-hidden='true'] {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(6px);
+  pointer-events: none;
+}
+.o6-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.o6-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* ---------------------------------------------------------------- header */
+.o6-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: calc(var(--safe-top) + 14px) calc(var(--safe-right) + 16px) 0 calc(var(--safe-left) + 18px);
+  pointer-events: none;
+}
+.o6-title h1 {
+  margin: 0;
+  font: 800 clamp(26px, 6vw, 40px) / 1.05 var(--o6-font);
+  letter-spacing: -0.02em;
+}
+.o6-title p {
+  margin: 4px 0 0;
+  color: var(--o6-ink2);
+  font-size: calc(14px * var(--text-scale, 1));
+  max-width: 34ch;
+}
+.o6-chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid var(--o6-edge);
+  background: #1a1240cc;
+  color: var(--o6-ink);
+  font: 600 calc(13px * var(--text-scale, 1)) / 1.2 var(--o6-font);
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 0;
+}
+.o6-dot {
+  width: 8px;
+  height: 8px;
+  background: #5b4f8a;
+  flex: none;
+}
+.o6-chip[data-state='on'] .o6-dot {
+  background: var(--o6-cyan);
+  box-shadow: 0 0 8px var(--o6-cyan);
+}
+.o6-chip[data-state='starting'] .o6-dot {
+  background: var(--o6-yel);
+  animation: o6-blink 0.9s steps(2) infinite;
+}
+@keyframes o6-blink {
+  50% { opacity: 0.25; }
+}
+.o6-back {
+  position: absolute;
+  left: calc(var(--safe-left) + 16px);
+  top: calc(var(--safe-top) + 96px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px 6px 8px;
+  border: 2px solid var(--o6-edge);
+  background: #120d2ecc;
+  color: var(--o6-ink);
+  font: 600 calc(13px * var(--text-scale, 1)) / 1 var(--o6-font);
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- the front room's name and buttons */
+.o6-foot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 46px);
+  transform: translateX(-50%);
+  width: min(92%, 420px);
+  text-align: center;
+  pointer-events: none;
+}
+.o6-name {
+  margin: 0;
+  font: 800 calc(26px * var(--text-scale, 1)) / 1.1 var(--o6-font);
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 0 #0b0820;
+}
+.o6-line {
+  margin: 2px 0 10px;
+  color: var(--o6-ink2);
+  font-size: calc(14px * var(--text-scale, 1));
+}
+.o6-ctrl {
+  pointer-events: auto;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* A pixel button: a slab that presses down into its base. */
+.o6-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 2px solid #0b0820;
+  border-radius: 0;
+  background: #2a1f63;
+  color: var(--o6-ink);
+  font: 800 calc(15px * var(--text-scale, 1)) / 1 var(--o6-font);
+  box-shadow: 0 5px 0 #150d3a, 0 5px 0 2px #0b0820;
+  cursor: pointer;
+  transition: transform 0.06s, box-shadow 0.06s;
+  margin-bottom: 5px;
+}
+.o6-btn:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 #150d3a, 0 0 0 2px #0b0820;
+}
+.o6-btn:focus-visible,
+.o6-chip:focus-visible,
+.o6-back:focus-visible,
+.o6-app:focus-visible,
+.o6-x:focus-visible {
+  outline: 3px solid var(--o6-yel);
+  outline-offset: 3px;
+}
+.o6-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.o6-open {
+  min-width: 120px;
+  background: var(--o6-pink);
+  color: #140822;
+  box-shadow: 0 5px 0 #8f1d5d, 0 5px 0 2px #0b0820;
+}
+.o6-open:active:not(:disabled) {
+  box-shadow: 0 0 0 #8f1d5d, 0 0 0 2px #0b0820;
+}
+.o6-danger {
+  background: #ff5a6e;
+  color: #1a0610;
+  box-shadow: 0 5px 0 #8e1f30, 0 5px 0 2px #0b0820;
+}
+
+/* ---------------------------------------------------------------- stacked-pixel panels */
+.o6-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 40px) calc(var(--safe-left) + 16px);
+  background: rgb(8 5 24 / 0.6);
+  animation: o6-in 0.22s ease-out both;
+}
+@keyframes o6-in {
+  from { opacity: 0; }
+}
+.o6-slab {
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 12px 12px 0;
+  padding: 16px 18px 18px;
+  background: var(--o6-slab);
+  border: 2px solid var(--o6-edge);
+  /* The slab plus three darker copies stepped behind it. */
+  box-shadow: 4px 4px 0 #2b1c6b, 8px 8px 0 #1f1452, 12px 12px 0 #150d3a;
+  color: var(--o6-ink);
+  animation: o6-rise 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes o6-rise {
+  from { transform: translateY(24px); }
+}
+:root[data-motion='off'] .o6-slab,
+:root[data-motion='off'] .o6-scrim {
+  animation: none;
+}
+.o6-slab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.o6-slab-head h2 {
+  margin: 0;
+  font: 800 calc(22px * var(--text-scale, 1)) / 1.15 var(--o6-font);
+  letter-spacing: -0.01em;
+}
+.o6-x {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #0b0820;
+  border-radius: 0;
+  background: #2a1f63;
+  color: var(--o6-ink);
+  cursor: pointer;
+}
+.o6-slab-line {
+  margin: 2px 0 14px;
+  color: var(--o6-ink2);
+  font-size: calc(14px * var(--text-scale, 1));
+}
+.o6-note {
+  margin: 0 0 12px;
+  color: var(--o6-ink2);
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.45;
+}
+.o6-error {
+  margin: 0 0 12px;
+  color: #ff9db0;
+  font-size: calc(14px * var(--text-scale, 1));
+}
+.o6-slab-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.o6-apps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+.o6-app {
+  appearance: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 2px solid #0b0820;
+  border-radius: 0;
+  background: #251a5c;
+  color: var(--o6-ink);
+  box-shadow: 0 5px 0 #120b2e;
+  cursor: pointer;
+  transition: transform 0.06s, box-shadow 0.06s;
+  margin-bottom: 5px;
+}
+.o6-app:active {
+  transform: translateY(5px);
+  box-shadow: none;
+  border-color: var(--o6-pink);
+}
+.o6-app > :first-child {
+  grid-row: 1 / span 2;
+}
+.o6-app-name {
+  font: 700 calc(15px * var(--text-scale, 1)) / 1.2 var(--o6-font);
+}
+.o6-app-line {
+  color: var(--o6-ink2);
+  font: 500 calc(13px * var(--text-scale, 1)) / 1.3 var(--o6-font);
+}
+
+/* Short screens (a phone on its side): tighter header and controls. */
+@media (max-height: 520px) {
+  .o6-top { padding-top: calc(var(--safe-top) + 8px); }
+  .o6-title h1 { font-size: 24px; }
+  .o6-title p { margin-top: 0; font-size: 12px; white-space: nowrap; }
+  .o6-back { top: auto; bottom: calc(var(--safe-bottom) + 52px); }
+  .o6-foot { bottom: calc(var(--safe-bottom) + 50px); }
+  .o6-line { display: none; }
+  .o6-name { font-size: 20px; margin-bottom: 6px; }
+  .o6-scrim { padding-bottom: calc(var(--safe-bottom) + 12px); }
+}

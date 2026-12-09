@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openRoom } from './helpers';
 import { makeStep, mockAi } from './aiMocks';
 
 /** Orbit 0.5 in the AI app: Talk · Make and the orb, folded tools, a quiet conversation, the maker as a walk-through. */
@@ -230,33 +230,14 @@ async function openO5Home(page: Page, motion: 'full' | 'reduce' = 'full') {
   return errors;
 }
 
-/** Tap a link on the home path the way a person would: scrolled up to the middle of the screen first. */
-async function tapHome(page: Page, name: RegExp) {
-  const link = page.getByRole('main', { name: 'Home' }).getByRole('button', { name });
-  await link.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  // The home snaps to its chapters: wait until it has come to rest before tapping.
-  const home = page.getByRole('main', { name: 'Home' });
-  let last = -1;
-  await expect
-    .poll(async () => {
-      const top = await home.evaluate((el) => el.scrollTop);
-      const still = top === last;
-      last = top;
-      return still;
-    }, { intervals: [250] })
-    .toBe(true);
-  // On the words, as a finger would: the row's middle can sit under the Index handle.
-  await link.locator('.o5-go-label').click();
-}
-
 test.describe('Orbit 0.5: the Store from everywhere', () => {
   test('home, index, settings and the AI menu all open the Store app', async ({ page }) => {
     await mockAi(page, 'on');
     const errors = await openO5Home(page, 'reduce');
     const store = page.locator('.app-window[data-app="store"]');
 
-    // From the home's "Talk" chapter.
-    await tapHome(page, /^Store/);
+    // From the Store on the home ring.
+    await openRoom(page, 'Store');
     await expect(store.getByTestId('store')).toBeVisible();
     await expect(store.getByRole('heading', { name: 'Everyday' })).toBeVisible();
 

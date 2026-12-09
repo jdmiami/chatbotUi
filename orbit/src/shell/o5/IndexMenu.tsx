@@ -123,7 +123,7 @@ export function IndexMenu() {
               <button type="button" className="o5-index-go" aria-current={activeApp === null || undefined} onClick={go(goHome)}>
                 <span className="o5-index-n">00</span>
                 <span className="o5-index-title">Home</span>
-                <span className="o5-go-hint">The path</span>
+                <span className="o5-go-hint">The ring</span>
               </button>
             </li>
             {ENTRIES.map((e, i) => (
