@@ -215,6 +215,7 @@ function prep(v){const n=v.a.length,P={NX:new Float32Array(n),NY:new Float32Arra
     const l=Math.hypot(nx,ny,nz);if(l<1e-3){P.NZ[i]=1}else{P.NX[i]=nx/l;P.NY[i]=ny/l;P.NZ[i]=nz/l}
     const fr=c/124;P.AO[i]=Math.max(0,Math.min(1,(fr-.6)*3.2));P.ED[i]=Math.max(0,Math.min(1,(.5-fr)*4))}
   v.P=P;let rad=0,top=0,bx0=v.w,bx1=0,by0=v.d,by1=0;for(let z=0;z<v.h;z++)for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++)if(v.a[v.I(x,y,z)]){rad=Math.max(rad,Math.hypot(x+.5-v.w/2,y+.5-v.d/2));top=Math.max(top,z+1);bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);by0=Math.min(by0,y);by1=Math.max(by1,y)}v.rad=rad;v.top=top;v.bb=[bx0,by0,bx1-bx0+1,by1-by0+1];
+  v.sb=[];for(let z=0;z<top;z++){let x0=1e9,x1=-1,y0=1e9,y1=-1;for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++)if(v.a[v.I(x,y,z)]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}v.sb.push(x1<0?null:[x0,y0,x1-x0+1,y1-y0+1])}
   const cells={};for(let z=0;z<v.h;z++)for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++){const i=v.I(x,y,z),m=v.a[i];if(!m||!MATS[m].emit||!P.SF[i])continue;const k=(x/(6*RES)|0)+','+(y/(6*RES)|0)+','+(z/(6*RES)|0),c=cells[k]||(cells[k]={x:0,y:0,z:0,n:0,col:MATS[m].ramp[5]});c.x+=x;c.y+=y;c.z+=z;c.n++}
   const fine=p=>p&&Object.assign({},p,{x:(p.x+.5)*RES,y:(p.y+.5)*RES,z:(p.z+.5)*RES,r:(p.r||0)*RES});
   v.cursor=fine(v.cursor);v.beam=fine(v.beam);
@@ -233,21 +234,23 @@ function bake(v,ang){const c=Math.cos(-ang),sn=Math.sin(-ang),rot=L=>[L[0]*c-L[1
     const p=((y-by)*cv.width+z*bw+x-bx)*4;D[p]=R;D[p+1]=G;D[p+2]=B;D[p+3]=255}
   g.putImageData(im,0,0);return cv}
 const BUILD={make:mCamera,movies:mProjector,draw:mEasel,gallery:mFrame,store:mVend,computers:mCRT,settings:mToolbox,gpu:mPC,writer:mWriter};
-const VC={},BC={};
+const VC={},BC=new Map();
 const getV=(k,f)=>VC[k+f]||(VC[k+f]=prep(BUILD[k](f)));
-function getBake(k,f,ang){const b=Math.round((((ang%TAU)+TAU)%TAU)/TAU*NB)%NB,key=k+'|'+f+'|'+b;return BC[key]||(BC[key]=bake(getV(k,f),b*TAU/NB))}
+const BC_MAX=110;
+function getBake(k,f,ang){const b=Math.round((((ang%TAU)+TAU)%TAU)/TAU*NB)%NB,key=k+'|'+f+'|'+b;let cv=BC.get(key);if(cv){BC.delete(key);BC.set(key,cv);return cv}
+  cv=bake(getV(k,f),b*TAU/NB);BC.set(key,cv);if(BC.size>BC_MAX)BC.delete(BC.keys().next().value);return cv}
 
 /* ---------- drawing ---------- */
-/* finished pictures are kept and reused while the object has not visibly moved (angle in 1/256 turns, size in 1/32 steps) */
+/* finished pictures are kept and reused only while the object is truly still (steps far below one pixel), so turning stays smooth */
 const SC=new Map(),SC_MAX=48,Fc=document.createElement('canvas'),Fg=Fc.getContext('2d');
-const qa=a=>Math.round(a/TAU*256)*TAU/256,qs=s=>Math.round(s*32)/32;
+const qa=a=>Math.round(a/TAU*8192)*TAU/8192,qs=s=>Math.round(s*512)/512;
 function renderObj(cvb,v,s,ang,key){if(key){const hit=SC.get(key);if(hit){SC.delete(key);SC.set(key,hit);return hit}}
   const R=(v.rad+2)*s,lift=s*LIFT,W2=Math.ceil(R*2)+6,H2=Math.ceil(R*2*Q+v.top*lift)+6,[bx,by,bw,bd]=v.bb;
   let o=null;if(key&&SC.size>=SC_MAX){const k0=SC.keys().next().value;o=SC.get(k0);SC.delete(k0)}
   const A=o?o.a:document.createElement('canvas'),Bc=o?o.b:document.createElement('canvas');A.width=Bc.width=W2;A.height=Bc.height=H2;
   const Ag=A.getContext('2d'),Bg=Bc.getContext('2d');Ag.imageSmoothingEnabled=false;
   const ox=Math.round(W2/2),oy=Math.round(H2-3-R*Q),c=Math.cos(ang),sn=Math.sin(ang),sub=Math.max(1,Math.ceil(lift-.12));
-  for(let z=0;z<v.top;z++)for(let q=0;q<sub;q++){Ag.setTransform(s*c,s*Q*sn,-s*sn,s*Q*c,ox,Math.round(oy-(z+q/sub)*lift));Ag.drawImage(cvb,z*bw,0,bw,bd,bx-v.w/2,by-v.d/2,bw,bd)}
+  for(let z=0;z<v.top;z++){const r=v.sb[z];if(!r)continue;const[x0,y0,w0,h0]=r;for(let q=0;q<sub;q++){Ag.setTransform(s*c,s*Q*sn,-s*sn,s*Q*c,ox,Math.round(oy-(z+q/sub)*lift));Ag.drawImage(cvb,z*bw+x0-bx,y0-by,w0,h0,x0-v.w/2,y0-v.d/2,w0,h0)}}
   Ag.setTransform(1,0,0,1,0,0);
   Bg.drawImage(A,0,0);Bg.globalCompositeOperation='source-in';Bg.fillStyle='#07041a';Bg.fillRect(0,0,W2,H2);Bg.globalCompositeOperation='source-over';
   const r={w:W2,h:H2,ox,oy,a:A,b:Bc};if(key)SC.set(key,r);return r}
@@ -285,7 +288,7 @@ let shown=-1;
 function label(){const i=idx();if(i===shown)return;shown=i;document.getElementById('fName').textContent=RING[i][1];document.getElementById('fLine').textContent=RING[i][2];blip(660);try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}
 function frame(t){requestAnimationFrame(frame);if(onObjs)minis(t);if(!onStage)return;
   const bw=buf.width,bh=buf.height,d=cv.width/W,k=PX*d;bg.clearRect(0,0,bw,bh);
-  if(!drag)theta+=(target-theta)*.14;
+  const dt=Math.min(64,t-(frame.lt||t));frame.lt=t;if(!drag)theta+=(target-theta)*(1-Math.exp(-dt/150));
   for(const s of STARS){const a=.25+.6*(.5+.5*Math.sin(t/(700+s.b*900)+s.p))*s.b;bg.fillStyle=s.b>.85?`rgba(255,220,250,${a})`:`rgba(170,160,255,${a})`;const z=s.b>.9?2:1;bg.fillRect(Math.floor(s.x*bw),Math.floor(s.y*bh),z,z)}
   const nar=W<460,cx=bw/2,R=Math.min(bw*(nar?.37:.4),bh*.62),ry=R*(nar?.36:.28),cy=Math.min(bh*.6,(H-150)/PX-ry),base=Math.max(1.25,Math.min(2.5,nar?W/224:W/280));
   for(let i=0;i<120;i+=2){const a=i/120*TAU,c=Math.cos(a);bg.fillStyle=`rgba(120,96,255,${.18+.3*(c+1)/2})`;bg.fillRect(Math.round(cx+R*Math.sin(a)),Math.round(cy+ry*c),1,1)}
@@ -311,11 +314,11 @@ addEventListener('keydown',e=>{if(e.key==='ArrowLeft')turn(-1);if(e.key==='Arrow
 function setGpu(on){gpuOn=on;const c=document.getElementById('gpuChip');c.classList.toggle('on',on);document.getElementById('gpuTxt').textContent=on?'On · L40S · $0.79/h (demo)':'AI machine · Off';blip(on?880:330)}
 document.getElementById('open').onclick=()=>{if(idx()===0)document.getElementById('makePanel').scrollIntoView({behavior:'smooth',block:'center'});else document.getElementById('fLine').textContent='In 0.6 this opens '+RING[idx()][1]+' as stacked panels'};
 document.getElementById('snd').onclick=e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.textContent=sound?'Sound on':'Sound off';blip(520)};
-stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,t0:theta,moved:false};stage.setPointerCapture(e.pointerId)});
-stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;theta=drag.t0+dx/(W*.45)*Math.PI*.9});
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,t0:theta,moved:false,s0:Math.round(theta/step)*step,lx:e.clientX,lt:performance.now(),vx:0};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;const now=performance.now(),dtm=now-drag.lt;if(dtm>0){drag.vx=drag.vx*.6+.4*(e.clientX-drag.lx)/dtm;drag.lx=e.clientX;drag.lt=now}theta=drag.t0+dx/(W*.4)*step});
 stage.addEventListener('pointerup',e=>{if(!drag)return;const r=stage.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
   if(!drag.moved){const h=hits.slice().reverse().find(h=>Math.hypot(h.x-px,h.y-py)<h.r);if(h&&h.k==='gpu')setGpu(!gpuOn);else if(h){const cur=idx(),dn=((h.k-cur+RING.length+3)%RING.length)-3;turn(dn)}target=Math.round(target/step)*step}
-  else target=Math.round(theta/step)*step;drag=null});
+  else{target=Math.round(theta/step)*step;if(target===drag.s0&&Math.abs(drag.vx)>.3)target=drag.s0+Math.sign(drag.vx)*step}drag=null});
 const grid=document.getElementById('objs'),mini=[];
 RING.forEach(r=>{const el=document.createElement('div');el.className='obj';el.innerHTML='<div class="cv"><canvas></canvas></div><b></b><span></span>';el.querySelector('b').textContent=r[1];el.querySelector('span').textContent=r[2];grid.appendChild(el);mini.push({k:r[0],col:r[3],c:el.querySelector('canvas')})});
 function minis(t){for(const[i,m]of mini.entries()){const c=m.c,w=Math.ceil(c.clientWidth/PX),h=Math.ceil(c.clientHeight/PX);if(!w)continue;if(c.width!==w){c.width=w;c.height=h}

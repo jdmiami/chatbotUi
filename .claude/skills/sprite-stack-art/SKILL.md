@@ -92,9 +92,13 @@ Per view angle (16 buckets, baked lazily and cached; lights stay fixed while the
   four ways under the object.
 - **Bloom** only from glowing voxels, clustered into a few soft points. Keep it gentle (alpha ≤ 0.26,
   small radius) or it washes the object out. Add special light: projector beam cone, picture lamp, blinking cursor.
-- **Speed**: drawing 64 slices at full resolution costs about twice the old 32 grid. Each finished object
-  picture is kept (angle rounded to 1/256 turn, size to 1/32) in a 48-entry cache and reused while the
-  object barely moves; fog uses its own scratch canvas so cached outlines are never recoloured.
+- **Speed and smoothness**: never round the angle to save work; the owner saw 1/256-turn rounding as a
+  clunky, steppy spin. Instead each slice draws only its filled rectangle (`v.sb`, about 30% less to
+  fill), lighting is baked per 16 angle buckets into a size-capped store (110 bakes), and the finished
+  picture is reused only when the object is truly still.
+- **Ring motion**: one object per 40% of the stage width dragged; a quick flick (over 0.3 px/ms) moves
+  one object; release settles with a time-based ease (`1 - exp(-dt/150ms)`), so 60 Hz and 120 Hz
+  screens feel the same. Faster mappings felt like the ring was flying past.
 - **Ground**: a coloured pool of light under each object, a faint mirrored reflection (about 14%), the
   dotted orbit path, twinkling stars and drifting motes. Objects further back get a violet fog, not transparency.
 - Glass is never solid: carve it away and leave one or two short diagonal glints. Long or crossing streaks
@@ -108,9 +112,9 @@ Per view angle (16 buckets, baked lazily and cached; lights stay fixed while the
    into one blob.
 3. Check at **iPhone size** (390 wide) and laptop size: objects not cut off at the edges, labels not
    covering the front object, no sideways scroll, no console errors.
-4. Measure frame time on the phone view: 120 frames should take about two seconds (the 60-per-second cap)
-   when the ring is still. While it turns the cache cannot help; it measured about 32 ms a frame in
-   headless Chromium.
+4. Measure frame time on the phone view (headless Chromium, no graphics chip): about 23 ms a frame
+   with the ring still and 31 ms while it turns. A real phone draws faster. Also simulate a slow
+   40%-width drag (one object), a quick flick (one object) and a small slow nudge (no change).
 
 ## Pitfalls already hit
 
