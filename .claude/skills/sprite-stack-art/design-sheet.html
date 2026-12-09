@@ -467,7 +467,7 @@ stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dr
 stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;const now=performance.now(),dtm=now-drag.lt;if(dtm>0){drag.vx=drag.vx*.6+.4*(e.clientX-drag.lx)/dtm;drag.lx=e.clientX;drag.lt=now}theta=drag.t0+dx/(W*.4)*step});
 stage.addEventListener('pointerup',e=>{if(!drag)return;const r=stage.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
   if(!drag.moved){const h=hits.slice().reverse().find(h=>Math.hypot(h.x-px,h.y-py)<h.r);if(h&&h.k==='gpu')setGpu(!gpuOn);else if(h){const cur=idx(),dn=((h.k-cur+RING.length+3)%RING.length)-3;turn(dn)}target=Math.round(target/step)*step}
-  else{target=Math.round(theta/step)*step;if(target===drag.s0&&Math.abs(drag.vx)>.3)target=drag.s0+Math.sign(drag.vx)*step}drag=null});
+  else{target=Math.round(theta/step)*step;if(target===drag.s0&&performance.now()-drag.lt<100&&Math.abs(drag.vx)>.3)target=drag.s0+Math.sign(drag.vx)*step}drag=null});
 const grid=document.getElementById('objs'),mini=[];
 RING.forEach(r=>{const el=document.createElement('div');el.className='obj';el.innerHTML='<div class="cv"><canvas></canvas></div><b></b><span></span>';el.querySelector('b').textContent=r[1];el.querySelector('span').textContent=r[2];grid.appendChild(el);mini.push({k:r[0],col:r[3],c:el.querySelector('canvas')})});
 function minis(t){for(const[i,m]of mini.entries()){const c=m.c,w=Math.ceil(c.clientWidth/PX),h=Math.ceil(c.clientHeight/PX);if(!w)continue;if(c.width!==w){c.width=w;c.height=h}
