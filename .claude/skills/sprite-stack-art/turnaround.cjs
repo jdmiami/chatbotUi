@@ -14,12 +14,12 @@ const fs = require('fs'), path = require('path');
     for (const kk of keys) {
       const [k, f] = kk.split(':');
       for (const ang of [0, -0.6, 0.7, Math.PI]) {
-        const c = document.createElement('canvas'); c.width = 150; c.height = 130;
+        const c = document.createElement('canvas'); c.width = 300; c.height = 260;
         c.style.cssText = 'width:300px;height:260px;image-rendering:pixelated;display:inline-block';
         document.body.appendChild(c);
         const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-        const O = window.__orbit, v = O.getV(k, +f || 0), s = Math.min(110 / (v.top * 0.85 + v.rad * 2 * 0.55), 130 / (v.rad * 2));
-        const fx = []; O.drawThing(g, k, +f || 0, 75, 124 - v.rad * 0.55 * s, s, ang, 0, fx, 0, false); O.drawFx(g, fx, 1);
+        const O = window.__orbit, v = O.getV(k, +f || 0), s = Math.min(225 / (v.top * 0.85 + v.rad * 2 * 0.55), 270 / (v.rad * 2));
+        const fx = []; O.drawThing(g, k, +f || 0, 150, 250 - v.rad * 0.55 * s, s, ang, 0, fx, 0, false); O.drawFx(g, fx, 1);
       }
     }
   }, keys);

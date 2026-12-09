@@ -18,13 +18,21 @@ Files in this folder:
   home-ring demo when the design-sheet markup (`#stage`, `#objs`) is present.
 - `design-sheet.html`: the full approved design sheet (ring, panel, objects, decisions), engine included.
 - `turnaround.cjs`: `node turnaround.cjs out.png [make,movies,...,gpu:1]` renders each object from the
-  front, two three-quarter views and the back (step 6 below).
+  front, two three-quarter views and the back (step 6 below), on 300 x 260 canvases at 1:1.
 
-## 1. Resolution: chunky but with room for detail
+## 1. Resolution: fine pixels, designs in a 32 grid
 
-- Footprint **32 x 32**, up to **32 slices**. 16 x 16 cannot hold a lens ring, a reel hole or a face.
-- Each voxel should land on about **3-4 screen pixels** (draw at half resolution, `PX = 2`, then scale up
-  with `image-rendering: pixelated` and smoothing off). That keeps it pixel art.
+- Objects are **designed in 32-unit coordinates** (footprint 32 x 32, up to 32 high) and **built at
+  `RES = 2`**: a 64 x 64 grid with up to 64 slices. The owner asked for higher resolution after the 32
+  grid; 16 x 16 cannot hold a lens ring, a reel hole or a face at all.
+- Built-in shapes (`box`, `rbox`, `cyl*`, `ell`, `seg`) test exact positions at fine density, so curves come
+  out smooth for free. Your own test functions and colour rules get rounded 32-grid coordinates unless you
+  wrap them in `HI(...)`; use `HI` for pictures, screen text and keyboards so they use the fine pixels.
+- Decals: `decY` places a character grid at 32-grid size; `decYF` places it one fine pixel per character.
+  Upscale an old 32-grid decal with `epx` (Scale2x) so diagonals stay clean instead of blocky.
+- Draw at **full screen resolution** (`PX = 1`) with smoothing off and `image-rendering: pixelated`.
+  Each fine voxel lands on about 1.5-2 screen pixels.
+- Bakes are cropped to the occupied box (`v.bb`) and the top slice (`v.top`), so empty grid costs nothing.
 - Camera: squash depth by `Q = 0.55`, lift each slice by `0.85 x scale`. When the lift is more than one
   pixel, draw each slice 2+ times at sub-steps or the sides show gaps.
 
@@ -84,6 +92,9 @@ Per view angle (16 buckets, baked lazily and cached; lights stay fixed while the
   four ways under the object.
 - **Bloom** only from glowing voxels, clustered into a few soft points. Keep it gentle (alpha ≤ 0.26,
   small radius) or it washes the object out. Add special light: projector beam cone, picture lamp, blinking cursor.
+- **Speed**: drawing 64 slices at full resolution costs about twice the old 32 grid. Each finished object
+  picture is kept (angle rounded to 1/256 turn, size to 1/32) in a 48-entry cache and reused while the
+  object barely moves; fog uses its own scratch canvas so cached outlines are never recoloured.
 - **Ground**: a coloured pool of light under each object, a faint mirrored reflection (about 14%), the
   dotted orbit path, twinkling stars and drifting motes. Objects further back get a violet fog, not transparency.
 - Glass is never solid: carve it away and leave one or two short diagonal glints. Long or crossing streaks
@@ -97,7 +108,9 @@ Per view angle (16 buckets, baked lazily and cached; lights stay fixed while the
    into one blob.
 3. Check at **iPhone size** (390 wide) and laptop size: objects not cut off at the edges, labels not
    covering the front object, no sideways scroll, no console errors.
-4. Measure frame time on the phone view: about 60 frames should take about one second.
+4. Measure frame time on the phone view: 120 frames should take about two seconds (the 60-per-second cap)
+   when the ring is still. While it turns the cache cannot help; it measured about 32 ms a frame in
+   headless Chromium.
 
 ## Pitfalls already hit
 
@@ -105,3 +118,5 @@ Per view angle (16 buckets, baked lazily and cached; lights stay fixed while the
 - Glow from every emissive voxel at high alpha = a white haze over the whole object.
 - A white sign behind coloured letters washes the letters out. Use a dark panel with glowing letters.
 - Bright ramps for every material make the whole scene look pastel.
+- A colour rule written for 32-grid coordinates paints 2 x 2 blocks at `RES = 2`. Wrap it in `HI(...)` and
+  redraw it in fine coordinates when the detail should be sharp.

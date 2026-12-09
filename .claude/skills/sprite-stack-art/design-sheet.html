@@ -76,7 +76,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 <section class="stage" id="stage" aria-label="Orbit 0.6 home: seven objects on a ring around the GPU box. Swipe or use the arrow buttons to turn it.">
   <canvas id="world"></canvas>
   <div class="corner">
-    <div><h1>Orbit 0.6</h1><p>Every object is chunky pixel slices stacked up. Swipe to turn the ring; tap the box in the middle.</p></div>
+    <div><h1>Orbit 0.6</h1><p>Every object is fine pixel slices stacked up. Swipe to turn the ring; tap the box in the middle.</p></div>
     <div class="tools">
       <span class="chip" id="gpuChip"><span class="d"></span><span id="gpuTxt">AI machine · Off</span></span>
       <button class="px ghost" id="snd" aria-pressed="false">Sound off</button>
@@ -119,7 +119,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 
 <section class="band" style="background:#0e0927"><div class="in">
   <h2>The seven objects</h2>
-  <p class="lede">Each one is modelled in code as a stack of 32 pixel slices, then lit like a scene: a warm main light from the front left, a cyan rim light on the back edges, soft shadow in the corners and a shine on metal and glass. Each one stands for a merged app.</p>
+  <p class="lede">Each one is modelled in code as a stack of 64 pixel slices at full screen sharpness, then lit like a scene: a warm main light from the front left, a cyan rim light on the back edges, soft shadow in the corners and a shine on metal and glass. Each one stands for a merged app.</p>
   <div class="objs" id="objs"></div>
   <div class="sw" aria-label="Colours">
     <div style="background:#0b0820">Void #0b0820</div><div style="background:#1c1446">Slab #1c1446</div>
@@ -133,7 +133,7 @@ td:first-child{font-weight:700;white-space:nowrap}
   <div class="scroll"><table>
     <tr><th>Part</th><th>Decision</th></tr>
     <tr><td>Look</td><td>Orbit 0.6, a new look that replaces 0.5. Neon night colours, clean font for all text.</td></tr>
-    <tr><td>3D</td><td>Fake 3D everywhere: sprite stacking (flat pixel slices piled up). 32 slices per object on a 32 by 32 grid, so every pixel still shows but there is room for detail: lens rings, film reels, a painting, a fox portrait.</td></tr>
+    <tr><td>3D</td><td>Fake 3D everywhere: sprite stacking (flat pixel slices piled up). 64 slices per object on a 64 by 64 grid, drawn at full screen sharpness: smooth curves and room for fine detail such as lens rings, film reels, a painted sunset, a fox portrait, readable screen text and keyboard keys.</td></tr>
     <tr><td>Home</td><td>Seven objects on a ring in an empty void. Swipe to turn, tap to open.</td></tr>
     <tr><td>Apps</td><td>Stacked-pixel panels, cards and buttons.</td></tr>
     <tr><td>Machine</td><td>The GPU box in the middle of the ring: dark when off, fans spin and lights glow when on, price above it. The writer's machine is a small second box beside it.</td></tr>
@@ -143,7 +143,7 @@ td:first-child{font-weight:700;white-space:nowrap}
     <tr><td>Rollout</td><td>Straight to live, piece by piece. No light mode; Simple stays the light option.</td></tr>
   </table></div>
   <p class="watch"><b>Two things to know.</b> iPhone Safari does not let websites vibrate, so haptics will be very limited there; it works on Android. With no light mode and full effects, I'll check the speed on older iPhones before each piece goes live.</p>
-  <p class="note">This sheet is a demo: the GPU box here turns nothing on and costs nothing. Lighting is worked out once per angle and stored, so it stays fast on a phone.</p>
+  <p class="note">This sheet is a demo: the GPU box here turns nothing on and costs nothing. Lighting is worked out once per angle, and each finished object picture is kept and reused while it barely moves, so it stays fast on a phone.</p>
 </div></section>
 
 <script>
@@ -165,7 +165,7 @@ const M={},MATS=[null];
 ['glass','#22418c',{gloss:1}],['glassD','#16245a',{gloss:1}],['lensDeep','#0b0d26',{flat:1}],['lensC','#3fe0ff',{emit:1}],['lensP','#ff4fb0',{flat:1}],['spark','#ffffff',{emit:1}],
 ['neonP','#ff3ea5',{emit:1}],['neonC','#2de2e6',{emit:1}],['led','#ff3048',{emit:1}],['btnRed','#e8364f',{gloss:.6}],
 ['enamel','#6b48dc',{gloss:.6}],['reel','#cfcbef',{gloss:.8}],['film','#2a1a30',{tex:.25}],['beamL','#fff1c2',{emit:1}],
-['wood','#b26b3c',{tex:.32}],['woodD','#7c4628',{tex:.32}],['canvasE','#eadfc8',{flat:1}],['canvasB','#cdbb98'],
+['wood','#b26b3c',{tex:.32}],['woodD','#7c4628',{tex:.32}],['canvasE','#eadfc8',{flat:1}],['pTmp','#000000'],['canvasB','#cdbb98'],
 ['pSkyTop','#24186a',{flat:1}],['pSky2','#5b2bb0',{flat:1}],['pSky3','#c63aa0',{flat:1}],['pSky4','#ff7a5c',{flat:1}],['pSun1','#ffe14f',{flat:1}],['pSun2','#ff8f3f',{flat:1}],['pMount','#2e1660',{flat:1}],['pMount2','#4a2290',{flat:1}],['pSea','#1a2470',{flat:1}],['pSea2','#222f86',{flat:1}],['pSeaL','#2de2e6',{flat:1}],['pStar','#fff6d8',{flat:1}],
 ['board','#c99a62',{tex:.2}],['dP','#ff3ea5',{flat:1}],['dC','#2de2e6',{flat:1}],['dY','#ffd23f',{flat:1}],['dL','#7dff6a',{flat:1}],['dW','#fff4e6',{flat:1}],['tubeP','#ff5fb4',{gloss:.4}],['tubeC','#3fd0ff',{gloss:.4}],['handleY','#ffc93f',{gloss:.5}],
 ['gold','#eab040',{gloss:.85}],['goldD','#a8692a',{gloss:.4}],['marble','#2d2654',{tex:.3}],
@@ -176,23 +176,33 @@ const M={},MATS=[null];
 ['case','#1e1940',{gloss:.4}],['mesh','#2c2560'],['fanR','#3a3270'],['blade','#5c54a6'],['bladeOn','#7a70d0'],['fanBg','#120e28'],['hub','#8a5cff',{gloss:.5}],['rgbC','#2de2e6',{emit:1}],['rgbP','#ff3ea5',{emit:1}],['rgbV','#a77bff',{emit:1}],['dim','#2c2654'],['mobo','#1a1d3e'],['trace','#c49a3a',{gloss:.4}],['gpuS','#34305e',{gloss:.6}]
 ].forEach(([n,hex,o={}])=>{MATS.push({ramp:ramp(hex,!!o.emit),emit:!!o.emit,gloss:o.gloss||0,tex:o.tex||0,flat:!!o.flat});M[n]=MATS.length-1});
 
-class V{constructor(w,d,h){this.w=w;this.d=d;this.h=h;this.a=new Uint8Array(w*d*h);this.lights=[]}
+const RES=2,HI=f=>(f.hi=1,f);
+// Models are written in 32-unit coordinates and built at RES x that density. Built-in shapes test the exact
+// (fractional) position of every fine voxel, so curves come out smooth. Hand-written tests and colour rules
+// get the position rounded to whole model units (so pixel patterns, text and decals keep their design)
+// unless they are wrapped in HI(...), which hands them the exact position.
+class V{constructor(w,d,h){this.mw=w;this.md=d;this.mh=h;this.w=w*RES;this.d=d*RES;this.h=h*RES;this.a=new Uint8Array(this.w*this.d*this.h);this.lights=[]}
   I(x,y,z){return x+this.w*(y+this.d*z)}
   ok(x,y,z){return x>=0&&y>=0&&z>=0&&x<this.w&&y<this.d&&z<this.h}
   g(x,y,z){return this.ok(x,y,z)?this.a[this.I(x,y,z)]:0}
-  s(x,y,z,m){x=Math.round(x);y=Math.round(y);z=Math.round(z);if(!this.ok(x,y,z))return;if(typeof m==='function')m=m(x,y,z);if(m==null)return;this.a[this.I(x,y,z)]=m}
-  run(x0,x1,y0,y1,z0,z1,f){x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));z0=Math.max(0,Math.floor(z0));x1=Math.min(this.w-1,Math.ceil(x1));y1=Math.min(this.d-1,Math.ceil(y1));z1=Math.min(this.h-1,Math.ceil(z1));for(let z=z0;z<=z1;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)f(x,y,z)}
-  box(x0,x1,y0,y1,z0,z1,m){this.run(x0,x1,y0,y1,z0,z1,(x,y,z)=>this.s(x,y,z,m))}
-  where(x0,x1,y0,y1,z0,z1,t,m){this.run(x0,x1,y0,y1,z0,z1,(x,y,z)=>{if(t(x,y,z))this.s(x,y,z,m)})}
-  paint(x0,x1,y0,y1,z0,z1,f){this.run(x0,x1,y0,y1,z0,z1,(x,y,z)=>{const i=this.I(x,y,z);if(this.a[i]){const r=f(x,y,z,this.a[i]);if(r!=null)this.a[i]=r}})}
-  rbox(x0,x1,y0,y1,z0,z1,r,m){this.where(x0,x1,y0,y1,z0,z1,(x,y)=>{const dx=Math.max(x0+r-x,x-(x1-r),0),dy=Math.max(y0+r-y,y-(y1-r),0);return dx*dx+dy*dy<=r*r+.5},m)}
-  cylZ(cx,cy,r,z0,z1,m){this.where(cx-r,cx+r,cy-r,cy+r,z0,z1,(x,y)=>(x-cx)**2+(y-cy)**2<=r*r,m)}
-  cylY(cx,cz,r,y0,y1,m){this.where(cx-r,cx+r,y0,y1,cz-r,cz+r,(x,y,z)=>(x-cx)**2+(z-cz)**2<=r*r,m)}
-  cylX(cy,cz,r,x0,x1,m){this.where(x0,x1,cy-r,cy+r,cz-r,cz+r,(x,y,z)=>(y-cy)**2+(z-cz)**2<=r*r,m)}
-  ell(cx,cy,cz,rx,ry,rz,m){this.where(cx-rx,cx+rx,cy-ry,cy+ry,cz-rz,cz+rz,(x,y,z)=>((x-cx)/rx)**2+((y-cy)/ry)**2+((z-cz)/rz)**2<=1,m)}
-  seg(ax,ay,az,bx,by,bz,r,m){const dx=bx-ax,dy=by-ay,dz=bz-az,L=dx*dx+dy*dy+dz*dz||1;this.where(Math.min(ax,bx)-r,Math.max(ax,bx)+r,Math.min(ay,by)-r,Math.max(ay,by)+r,Math.min(az,bz)-r,Math.max(az,bz)+r,(x,y,z)=>{let t=((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/L;t=Math.max(0,Math.min(1,t));return(x-ax-t*dx)**2+(y-ay-t*dy)**2+(z-az-t*dz)**2<=r*r},m)}
+  put(i,j,l,m,X,Y,Z){if(typeof m==='function')m=m.hi?m(X,Y,Z):m(Math.round(X),Math.round(Y),Math.round(Z));if(m==null)return;this.a[this.I(i,j,l)]=m}
+  run(x0,x1,y0,y1,z0,z1,f){const lo=a=>Math.max(0,Math.ceil(a*RES-.5-1e-9)),hi=(b,n)=>Math.min(n-1,Math.floor((b+1)*RES-.5-1e-9));
+    const i0=lo(x0),i1=hi(x1,this.w),j0=lo(y0),j1=hi(y1,this.d),l0=lo(z0),l1=hi(z1,this.h);
+    for(let l=l0;l<=l1;l++){const Z=(l+.5)/RES-.5;for(let j=j0;j<=j1;j++){const Y=(j+.5)/RES-.5;for(let i=i0;i<=i1;i++)f((i+.5)/RES-.5,Y,Z,i,j,l)}}}
+  s(x,y,z,m){x=Math.round(x);y=Math.round(y);z=Math.round(z);if(typeof m==='function')m=m(x,y,z);if(m==null)return;this.run(x,x,y,y,z,z,(X,Y,Z,i,j,l)=>{this.a[this.I(i,j,l)]=m})}
+  box(x0,x1,y0,y1,z0,z1,m){this.run(x0,x1,y0,y1,z0,z1,(X,Y,Z,i,j,l)=>this.put(i,j,l,m,X,Y,Z))}
+  where(x0,x1,y0,y1,z0,z1,t,m){this.run(x0,x1,y0,y1,z0,z1,(X,Y,Z,i,j,l)=>{if(t.hi?t(X,Y,Z):t(Math.round(X),Math.round(Y),Math.round(Z)))this.put(i,j,l,m,X,Y,Z)})}
+  paint(x0,x1,y0,y1,z0,z1,f){this.run(x0,x1,y0,y1,z0,z1,(X,Y,Z,i,j,l)=>{const q=this.I(i,j,l);if(this.a[q]){const r=f.hi?f(X,Y,Z,this.a[q]):f(Math.round(X),Math.round(Y),Math.round(Z),this.a[q]);if(r!=null)this.a[q]=r}})}
+  rbox(x0,x1,y0,y1,z0,z1,r,m){this.where(x0-.5,x1+.5,y0-.5,y1+.5,z0,z1,HI((x,y)=>{const dx=Math.max(x0+r-x,x-(x1-r),0),dy=Math.max(y0+r-y,y-(y1-r),0);return x>=x0-.5&&x<=x1+.5&&y>=y0-.5&&y<=y1+.5&&dx*dx+dy*dy<=(r+.5)*(r+.5)}),m)}
+  cylZ(cx,cy,r,z0,z1,m){this.where(cx-r-1,cx+r+1,cy-r-1,cy+r+1,z0,z1,HI((x,y)=>(x-cx)**2+(y-cy)**2<=(r+.25)**2),m)}
+  cylY(cx,cz,r,y0,y1,m){this.where(cx-r-1,cx+r+1,y0,y1,cz-r-1,cz+r+1,HI((x,y,z)=>(x-cx)**2+(z-cz)**2<=(r+.25)**2),m)}
+  cylX(cy,cz,r,x0,x1,m){this.where(x0,x1,cy-r-1,cy+r+1,cz-r-1,cz+r+1,HI((x,y,z)=>(y-cy)**2+(z-cz)**2<=(r+.25)**2),m)}
+  ell(cx,cy,cz,rx,ry,rz,m){this.where(cx-rx-1,cx+rx+1,cy-ry-1,cy+ry+1,cz-rz-1,cz+rz+1,HI((x,y,z)=>((x-cx)/(rx+.25))**2+((y-cy)/(ry+.25))**2+((z-cz)/(rz+.25))**2<=1),m)}
+  seg(ax,ay,az,bx,by,bz,r,m){const dx=bx-ax,dy=by-ay,dz=bz-az,L=dx*dx+dy*dy+dz*dz||1,R=r+.25;this.where(Math.min(ax,bx)-r-1,Math.max(ax,bx)+r+1,Math.min(ay,by)-r-1,Math.max(ay,by)+r+1,Math.min(az,bz)-r-1,Math.max(az,bz)+r+1,HI((x,y,z)=>{let t=((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/L;t=Math.max(0,Math.min(1,t));return(x-ax-t*dx)**2+(y-ay-t*dy)**2+(z-az-t*dz)**2<=R*R}),m)}
+  decYF(y,x0,zTop,rows,pal){rows.forEach((row,r)=>[...row].forEach((ch,c)=>{const m=pal[ch];if(m===undefined)return;const i=x0*RES+c,l=(zTop+1)*RES-1-r;for(let j=y*RES;j<y*RES+RES;j++)if(this.ok(i,j,l))this.a[this.I(i,j,l)]=typeof m==='function'?m(x0+c/RES,y,zTop-r/RES):m}))}
   decY(y,x0,zTop,rows,pal){rows.forEach((row,r)=>[...row].forEach((ch,c)=>{const m=pal[ch];if(m!==undefined)this.s(x0+c,y,zTop-r,m)}))}
 }
+const epx=rows=>{const H=rows.length,W=rows[0].length,at=(r,c)=>rows[Math.max(0,Math.min(H-1,r))][Math.max(0,Math.min(W-1,c))],out=[];for(let r=0;r<H;r++){let t='',b='';for(let c=0;c<W;c++){const P=at(r,c),A=at(r-1,c),B=at(r,c+1),C=at(r,c-1),D=at(r+1,c);t+=(C===A&&C!==D&&A!==B?A:P)+(A===B&&A!==C&&B!==D?B:P);b+=(D===C&&D!==B&&C!==A?C:P)+(B===D&&B!==A&&D!==C?D:P)}out.push(t,b)}return out};
 const mir=h=>h.map(r=>r+[...r].reverse().join(''));
 const FONT={S:['###','#..','###','..#','###'],T:['###','.#.','.#.','.#.','.#.'],O:['###','#.#','#.#','#.#','###'],R:['##.','#.#','##.','#.#','#.#'],E:['###','#..','##.','#..','###']};
 const textRows=str=>{const rows=['','','','',''];[...str].forEach((ch,i)=>{for(let r=0;r<5;r++)rows[r]+=(i?'.':'')+FONT[ch][r]});return rows};
@@ -204,15 +214,15 @@ function mCamera(){const v=new V(32,32,24);
   v.rbox(4,27,11,18,2,2,2,M.chromeD);
   for(let z=15;z<=20;z++){const k=(z-15)*.75;v.box(Math.round(11+k),Math.round(20-k),Math.round(11+k*.6),Math.round(18-k*.6),z,z,z===15?M.chrome:M.ink)}
   v.box(14,17,13,16,21,21,M.chrome);v.box(15,16,17,17,17,18,M.neonP);
-  v.cylZ(7.5,14.5,2.8,15,16,(x,y,z)=>{const a=Math.atan2(y-14.5,x-7.5);return z===16&&Math.hypot(x-7.5,y-14.5)<1.3?M.neonC:(Math.floor((a+Math.PI)/(Math.PI/6))%2?M.chrome:M.chromeD)});
+  v.cylZ(7.5,14.5,2.8,15,16,HI((x,y,z)=>{const a=Math.atan2(y-14.5,x-7.5);return Math.round(z)===16&&Math.hypot(x-7.5,y-14.5)<1.3?M.neonC:(Math.floor((a+Math.PI)/(Math.PI/6))%2?M.chrome:M.chromeD)}));
   v.cylZ(23.5,13.5,1.8,15,15,M.chrome);v.cylZ(23.5,13.5,1.1,16,16,M.btnRed);v.box(25,27,15,16,15,15,M.chromeD);
   v.box(2,2,14,15,11,12,M.chrome);v.box(29,29,14,15,11,12,M.chrome);
   v.rbox(23,28,19,21,4,11,1,M.leather);
   const LX=15.5,LZ=8.5;
   v.cylY(LX,LZ,6.6,20,21,M.ink);
-  v.cylY(LX,LZ,6.1,22,24,(x,y,z)=>Math.floor((Math.atan2(z-LZ,x-LX)+Math.PI)/(Math.PI/10))%2?M.ink:M.rubber);
+  v.cylY(LX,LZ,6.1,22,24,HI((x,y,z)=>Math.floor((Math.atan2(z-LZ,x-LX)+Math.PI)/(Math.PI/10))%2?M.ink:M.rubber));
   v.cylY(LX,LZ,5.6,25,26,M.chrome);v.cylY(LX,LZ,4.4,26,26,0);
-  v.cylY(LX,LZ,4.4,25,25,(x,y,z)=>{const dx=x-LX,dz=z-LZ,d=Math.hypot(dx,dz);if(d<1.2)return M.lensDeep;if(dx<-.4&&dz>.4&&d>2.1&&d<3.7)return M.lensC;if(dx>.8&&dz<-.8&&d<3.3)return M.lensP;return d<2.6?M.glassD:M.glass});
+  v.cylY(LX,LZ,4.4,25,25,HI((x,y,z)=>{const dx=x-LX,dz=z-LZ,d=Math.hypot(dx,dz);if(d<1.1)return M.lensDeep;if(dx<-.4&&dz>.4&&d>2.3&&d<3.5)return M.lensC;if(dx>.8&&dz<-.8&&d>1.4&&d<3.2)return M.lensP;if(d<1.6)return M.glassD;return d<2.7?M.glassD:M.glass}));
   v.s(13,25,11,M.spark);v.s(6,19,11,M.led);v.s(7,19,11,M.led);v.box(8,10,19,19,9,10,M.glass);
   return v}
 function mProjector(f){const ph=f*(TAU/3)/3,v=new V(32,32,32);
@@ -223,13 +233,20 @@ function mProjector(f){const ph=f*(TAU/3)/3,v=new V(32,32,32);
   v.beam={x:30,y:15.5,z:8.5,dx:1,dy:0};
   v.cylX(15.5,8.5,1.8,3,4,M.chrome);v.seg(3,15.5,8.5,3,18.5,11,.6,M.chromeD);v.s(3,19,11,M.btnRed);
   v.seg(11,15.5,13,10,15.5,21,.9,M.chromeD);v.seg(19,11,13,22,11,19,.9,M.chromeD);
-  const reel=(cx,cz,R,y0,dir)=>v.where(cx-R,cx+R,y0,y0+2,cz-R,cz+R,(x,y,z)=>Math.hypot(x-cx,z-cz)<=R,(x,y,z)=>{const d=Math.hypot(x-cx,z-cz);
-    if(d<1.4)return M.chrome;if(y===y0+1)return d<R*.64?M.film:(d>R-.9?M.reel:0);if(d>R-1)return M.reel;
+  const reel=(cx,cz,R,y0,dir)=>v.where(cx-R-1,cx+R+1,y0,y0+2,cz-R-1,cz+R+1,HI((x,y,z)=>Math.hypot(x-cx,z-cz)<=R+.25),HI((x,y,z)=>{const d=Math.hypot(x-cx,z-cz);
+    if(d<1.4)return M.chrome;if(Math.round(y)===y0+1)return d<R*.64?M.film:(d>R-.9?M.reel:0);if(d>R-1)return M.reel;
     for(let k=0;k<3;k++){const aa=ph*dir+k*TAU/3,hx2=cx+Math.cos(aa)*R*.52,hz=cz+Math.sin(aa)*R*.52;if(Math.hypot(x-hx2,z-hz)<R*.28)return 0}
-    return M.reel});
+    return M.reel}));
   reel(22,20,6.2,10,-1);reel(10,22,7.6,14,1);
   v.seg(14.5,15.5,18,16,15.5,13.5,.5,M.film);v.seg(18,11,16,16,11,13.5,.5,M.film);
   return v}
+function sunsetHi(x,z){const U=Math.round((x-6)*RES),Wf=Math.round((z-11)*RES),hor=12;
+  if(U<=0||U>=38||Wf<=0||Wf>=36)return M.canvasE;
+  if(Wf<hor){if(Wf%3===1&&Math.abs(U-19)<2+Wf*.62)return Wf>=hor-4?M.pSun2:M.pSeaL;return Wf%4===0?M.pSea2:M.pSea}
+  const mh=hor+Math.max(0,8.5-Math.abs(U-8)*.95,6.6-Math.abs(U-30)*.8);if(Wf<=mh)return Wf>=mh-1.2?M.pMount2:M.pMount;
+  const dx=U-19,dz=Wf-(hor+7);if(dx*dx+dz*dz<=110&&!(Wf<hor+10&&(Wf-hor)%3===1))return Wf>hor+13?M.pSun1:Wf>hor+6?M.pSun1:M.pSun2;
+  const sky=[M.pSky4,M.pSky3,M.pSky2,M.pSkyTop],b=(Wf-hor)/(36-hor)*3.99,bi=Math.floor(b);let m=sky[bi];if(b-bi>.55&&(U+Wf)%2===0&&bi<3)m=sky[bi+1];
+  if(bi>=2&&hash(U,Wf,7)>.94)return M.pStar;return m}
 function sunset(x,z){const u=x-6,w=z-11;if(u===0||u===19||w===0||w===18)return M.canvasE;const hor=6;
   if(w<hor){const dist=Math.abs(u-9.5);if(w%2===1&&dist<1.2+(w)*.55)return w>=hor-2?M.pSun2:M.pSeaL;return w%3===0?M.pSea2:M.pSea}
   const mh=hor+Math.max(0,4-Math.abs(u-4)*.95,3.2-Math.abs(u-15)*.8);if(w<=mh)return w>=mh-.6?M.pMount2:M.pMount;
@@ -239,7 +256,8 @@ function sunset(x,z){const u=x-6,w=z-11;if(u===0||u===19||w===0||w===18)return M
 function mEasel(){const v=new V(32,32,32);
   v.seg(7,18,0,13,15,31,1,M.wood);v.seg(24,18,0,18,15,31,1,M.wood);v.seg(15.5,4,0,15.5,13,28,.9,M.woodD);v.box(9,22,16,17,5,5,M.woodD);
   v.box(5,26,18,22,9,10,M.wood);v.box(5,26,22,22,11,11,M.woodD);
-  for(let z=11;z<=29;z++){const yf=Math.round(20-(z-11)*.2);for(let x=6;x<=25;x++){v.s(x,yf-1,z,M.canvasB);v.s(x,yf,z,sunset(x,z))}}
+  for(let z=11;z<=29;z++){const yf=Math.round(20-(z-11)*.2);for(let x=6;x<=25;x++){v.s(x,yf-1,z,M.canvasB);v.s(x,yf,z,M.pTmp)}}
+  v.paint(6,25,14,20,11,29,HI((x,y,z,c)=>c===M.pTmp?sunsetHi(x,z):null));
   v.box(13,18,14,17,30,31,M.woodD);
   v.box(7,10,19,20,11,11,M.tubeP);v.box(11,11,19,20,11,11,M.chrome);v.box(19,22,19,20,11,11,M.tubeC);v.box(23,23,19,20,11,11,M.chrome);
   v.seg(13,21,11.4,18,19.6,11.4,.5,M.handleY);v.s(12,21,11,M.dP);
@@ -255,7 +273,7 @@ function mFrame(){const v=new V(32,32,32);
     if(d>=4)return y===14?M.canvasB:((z-4)%2?M.bg1:M.bg2);if(d===0)return M.goldD;if(d===1)return y===18?((x+z)%3===0?M.goldD:M.gold):M.gold;if(d===2)return M.gold;return M.goldD});
   [[4.5,4.5],[27,4.5],[4.5,30],[27,30]].forEach(([x,z])=>{v.ell(x,18,z,2.2,1.4,2.2,M.gold);v.s(x,19,z,M.goldD)});
   const bg=(x,y,z)=>hash(x,z,3)>.9?M.snow:(z>17?M.bg1:M.bg2);
-  v.decY(15,8,25,FOX,{b:bg,k:M.fK,p:M.fP,O:M.fD,o:M.fO,w:M.fW,e:M.fE,n:M.fK});
+  v.decYF(15,8,25,epx(FOX),{b:bg,k:M.fK,p:M.fP,O:M.fD,o:M.fO,w:M.fW,e:M.fE,n:M.fK});
   v.seg(15.5,14,30,15.5,19,31,.6,M.chromeD);v.box(11,20,19,21,31,31,M.chrome);v.box(12,19,20,21,30,30,M.lamp);
   v.lights.push({x:15.5,y:19,z:26,c:[255,231,176],r:11,a:.3});
   return v}
@@ -284,16 +302,17 @@ function mCRT(){const v=new V(32,32,32);
   for(let y=8;y<=16;y++){const k=(16-y)*.55;v.box(Math.round(7+k),Math.round(24-k),y,y,Math.round(8+k*.8),Math.round(27-k*.8),M.beigeD)}
   v.rbox(5,26,16,22,7,29,2,M.beige);
   v.box(8,23,22,22,11,26,0);
-  v.paint(8,23,21,21,11,26,(x,y,z)=>{const u=x-8,r=26-z;
-    if((u===0||u===15)&&(r===0||r===15))return M.beigeD;
-    if(r<=1)return u>=1&&u<=14?(u>=11?M.scrC:M.scrP):M.scr;
-    if(r>=3&&r<=13&&(r-3)%2===0){const len=[13,9,12,6,10,4][(r-3)/2];if(u>=1&&u<=len&&hash(u,r,3)>.22)return M.scrT}
-    if(r===14&&(u===1||u===3))return M.scrC;
-    return r%2?M.scr2:M.scr});
+  v.paint(8,23,21,21,11,26,HI((x,y,z)=>{const U=Math.round((x-8)*RES),R=Math.round((26-z)*RES);
+    const cx=Math.max(0,2-U,U-29),cz=Math.max(0,2-R,R-29);if(cx*cx+cz*cz>3)return M.beigeD;
+    if(R<=2)return U>=2&&U<=29?(U>=23?M.scrC:(U%6===5?M.scr:M.scrP)):M.scr;
+    if(R>=5&&R<=26&&(R-5)%3!==2){const k=Math.floor((R-5)/3),len=[26,17,23,11,20,8,24][k]||0;if(U>=2&&U<=len+1&&U%4!==3&&hash(Math.floor(U/4),k,5)>.18)return k===0?M.scrC:M.scrT}
+    if(R>=28&&R<=30&&(U===2||U===3&&R===29))return M.scrC;
+    if(R>=28&&R<=30&&U>=6&&U<=8)return M.scrC;
+    return R%2?M.scr2:M.scr}));
   v.s(9,22,8,M.dP);v.s(10,22,8,M.dY);v.s(11,22,8,M.dC);v.s(23,22,8,M.ledG);v.cylY(20,8.5,.9,23,23,M.beigeD);
   v.rbox(5,26,24,30,0,1,1,M.beige);
-  v.paint(6,25,25,29,1,1,(x,y)=>y===29?(x>=10&&x<=21?M.key:M.keyG):(x>=24&&(y===26||y===27))?M.dP:(x%2===0?M.key:M.keyG));
-  v.cursor={x:11.5,y:21.5,z:12.5};
+  v.paint(6,25,25,29,1,1,HI((x,y)=>{const U=Math.round((x-5.5)*RES),Vv=Math.round((y-24.5)*RES);if(U%3===2||Vv%3===2)return M.keyG;if(Vv>=9&&U>=9&&U<=29)return M.key;if(U>=33&&Vv>=3&&Vv<=7)return M.dP;return Vv>=9?M.keyG:M.key}));
+  v.cursor={x:11.3,y:21.5,z:11.6};
   return v}
 function mToolbox(){const v=new V(32,32,32);
   v.rbox(4,27,11,22,1,11,1,M.tRed);
@@ -307,9 +326,9 @@ function mToolbox(){const v=new V(32,32,32);
   v.seg(23,14.5,7,22,14.5,20,.8,M.wood);v.box(19,26,14,15,20,22,M.chromeD);v.box(26,27,14,15,21,23,M.chromeD);
   v.box(8,8,16,17,12,15,M.chrome);v.box(23,23,16,17,12,15,M.chrome);v.box(8,23,16,17,15,16,M.chrome);v.box(12,19,16,17,16,16,M.rubber);
   const GX=8.5,GZ=7,GR=6.4;
-  v.where(1,16,23,27,0,14,(x,y,z)=>{const yy=25.6-z*.12;if(Math.abs(y-yy)>.9)return false;const dx=x-GX,dz=z-GZ,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx);if(d<1.7)return false;if(d<=GR*.76)return true;return d<=GR&&Math.cos(8*a)>.05},(x,y,z)=>{const d=Math.hypot(x-GX,z-GZ);return d<3?M.gearE:M.gear});
+  v.where(1,16,23,27,0,14,HI((x,y,z)=>{const yy=25.6-z*.12;if(Math.abs(y-yy)>.9)return false;const dx=x-GX,dz=z-GZ,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx);if(d<1.1)return false;if(d<=GR*.76)return true;return d<=GR&&Math.cos(8*a)>.05}),HI((x,y,z)=>{const d=Math.hypot(x-GX,z-GZ);return d<1.2?M.ink:d<3?M.gearE:M.gear}));
   return v}
-function fan(v,cx,cz,r,y,ringM,ph,on){v.cylY(cx,cz,r,y,y+1,(x,yy,z)=>{const d=Math.hypot(x-cx,z-cz);if(yy===y+1)return d>r-1?ringM:null;if(d>r-.8)return ringM;if(d<1.3)return M.hub;const a=Math.atan2(z-cz,x-cx);return Math.sin(7*(a+ph)+d*.6)>.15?(on?M.bladeOn:M.blade):M.fanBg})}
+function fan(v,cx,cz,r,y,ringM,ph,on){v.cylY(cx,cz,r,y,y+1,HI((x,yy,z)=>{const d=Math.hypot(x-cx,z-cz);if(Math.round(yy)===y+1)return d>r-1?ringM:null;if(d>r-.8)return ringM;if(d<1.3)return M.hub;const a=Math.atan2(z-cz,x-cx);return Math.sin(7*(a+ph)+d*.6)>.15?(on?M.bladeOn:M.blade):M.fanBg}))}
 function mPC(f){const on=f>0,ph=(f-1)*(TAU/7)/4,v=new V(32,32,32);
   v.rbox(9,22,5,26,1,30,1,M.case);
   [[9,10,5,6],[21,22,5,6],[9,10,25,26],[21,22,25,26]].forEach(([a,b,c,d])=>v.box(a,b,c,d,0,0,M.ink));
@@ -319,7 +338,7 @@ function mPC(f){const on=f>0,ph=(f-1)*(TAU/7)/4,v=new V(32,32,32);
   v.box(10,20,6,25,2,6,M.case);v.box(10,10,8,23,5,5,on?M.rgbP:M.dim);
   v.box(11,20,8,22,13,15,M.gpuS);v.box(11,11,9,21,14,14,on?M.rgbC:M.dim);v.box(11,20,22,22,13,15,M.ink);
   v.box(14,20,12,19,20,25,(x,y,z)=>z%2?M.chrome:M.chromeD);
-  v.cylX(15.5,22.5,3,13,13,(x,y,z)=>{const d=Math.hypot(y-15.5,z-22.5);if(d>2.3)return on?M.rgbV:M.dim;const a=Math.atan2(z-22.5,y-15.5);return Math.sin(5*(a+ph*1.4)+d)>.1?(on?M.bladeOn:M.blade):M.fanBg});
+  v.cylX(15.5,22.5,3,13,13,HI((x,y,z)=>{const d=Math.hypot(y-15.5,z-22.5);if(d>2.3)return on?M.rgbV:M.dim;const a=Math.atan2(z-22.5,y-15.5);return Math.sin(5*(a+ph*1.4)+d)>.1?(on?M.bladeOn:M.blade):M.fanBg}));
   for(let k=0;k<3;k++)v.box(17,20,20+k*1.5|0,20+k*1.5|0,25,28,(x,y,z)=>z===28&&on?M.rgbP:M.gpuS);
   v.paint(10,21,26,26,2,29,(x,y,z)=>(x+z)%2?M.mesh:null);
   [8,15.5,23].forEach((cz,i)=>fan(v,15.5,cz,4.7,26,on?(i%2?M.rgbP:M.rgbC):M.fanR,on?ph*(i%2?-1:1):0,on));
@@ -329,7 +348,7 @@ function mPC(f){const on=f>0,ph=(f-1)*(TAU/7)/4,v=new V(32,32,32);
   return v}
 function mWriter(f){const on=f>0,ph=(f-1)*(TAU/7)/4,v=new V(32,32,14);
   v.rbox(8,23,9,22,1,9,2,M.case);[[9,10],[21,22]].forEach(([a,b])=>{v.box(a,b,10,11,0,0,M.ink);v.box(a,b,20,21,0,0,M.ink)});
-  v.cylZ(15.5,15.5,4.3,10,10,(x,y,z)=>{const d=Math.hypot(x-15.5,y-15.5);if(d>3.4)return on?M.rgbP:M.fanR;if(d<1.2)return M.hub;return Math.sin(7*(Math.atan2(y-15.5,x-15.5)+ph)+d*.6)>.15?(on?M.bladeOn:M.blade):M.fanBg});
+  v.cylZ(15.5,15.5,4.3,10,10,HI((x,y,z)=>{const d=Math.hypot(x-15.5,y-15.5);if(d>3.4)return on?M.rgbP:M.fanR;if(d<1.2)return M.hub;return Math.sin(7*(Math.atan2(y-15.5,x-15.5)+ph)+d*.6)>.15?(on?M.bladeOn:M.blade):M.fanBg}));
   v.box(10,21,22,22,5,5,on?M.rgbP:M.dim);v.s(21,22,3,on?M.rgbC:M.dim);v.paint(9,22,22,22,2,3,(x,y,z)=>x%2?M.mesh:null);
   return v}
 
@@ -344,13 +363,15 @@ function prep(v){const n=v.a.length,P={NX:new Float32Array(n),NY:new Float32Arra
     P.SF[i]=1;let nx=0,ny=0,nz=0,c=0;for(const[dx,dy,dz,w]of OFF)if(occ(x+dx,y+dy,z+dz)){nx-=dx*w;ny-=dy*w;nz-=dz*w;c++}
     const l=Math.hypot(nx,ny,nz);if(l<1e-3){P.NZ[i]=1}else{P.NX[i]=nx/l;P.NY[i]=ny/l;P.NZ[i]=nz/l}
     const fr=c/124;P.AO[i]=Math.max(0,Math.min(1,(fr-.6)*3.2));P.ED[i]=Math.max(0,Math.min(1,(.5-fr)*4))}
-  v.P=P;let rad=0,top=0;for(let z=0;z<v.h;z++)for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++)if(v.a[v.I(x,y,z)]){rad=Math.max(rad,Math.hypot(x+.5-v.w/2,y+.5-v.d/2));top=Math.max(top,z+1)}v.rad=rad;v.top=top;
-  const cells={};for(let z=0;z<v.h;z++)for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++){const i=v.I(x,y,z),m=v.a[i];if(!m||!MATS[m].emit||!P.SF[i])continue;const k=(x/6|0)+','+(y/6|0)+','+(z/6|0),c=cells[k]||(cells[k]={x:0,y:0,z:0,n:0,col:MATS[m].ramp[5]});c.x+=x;c.y+=y;c.z+=z;c.n++}
-  v.glow=Object.values(cells).map(c=>({x:c.x/c.n+.5,y:c.y/c.n+.5,z:c.z/c.n+.5,c:c.col,r:2.2+Math.sqrt(c.n)*1.1,a:Math.min(.26,.06+c.n*.008)})).concat(v.lights);
+  v.P=P;let rad=0,top=0,bx0=v.w,bx1=0,by0=v.d,by1=0;for(let z=0;z<v.h;z++)for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++)if(v.a[v.I(x,y,z)]){rad=Math.max(rad,Math.hypot(x+.5-v.w/2,y+.5-v.d/2));top=Math.max(top,z+1);bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);by0=Math.min(by0,y);by1=Math.max(by1,y)}v.rad=rad;v.top=top;v.bb=[bx0,by0,bx1-bx0+1,by1-by0+1];
+  const cells={};for(let z=0;z<v.h;z++)for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++){const i=v.I(x,y,z),m=v.a[i];if(!m||!MATS[m].emit||!P.SF[i])continue;const k=(x/(6*RES)|0)+','+(y/(6*RES)|0)+','+(z/(6*RES)|0),c=cells[k]||(cells[k]={x:0,y:0,z:0,n:0,col:MATS[m].ramp[5]});c.x+=x;c.y+=y;c.z+=z;c.n++}
+  const fine=p=>p&&Object.assign({},p,{x:(p.x+.5)*RES,y:(p.y+.5)*RES,z:(p.z+.5)*RES,r:(p.r||0)*RES});
+  v.cursor=fine(v.cursor);v.beam=fine(v.beam);
+  v.glow=Object.values(cells).map(c=>({x:c.x/c.n+.5,y:c.y/c.n+.5,z:c.z/c.n+.5,c:c.col,r:(2.2+Math.sqrt(c.n/RES/RES)*1.1)*RES,a:Math.min(.26,.06+c.n/RES/RES*.008)})).concat(v.lights.map(fine));
   return v}
 function bake(v,ang){const c=Math.cos(-ang),sn=Math.sin(-ang),rot=L=>[L[0]*c-L[1]*sn,L[0]*sn+L[1]*c,L[2]],k=rot(KEY),r=rot(RIM),hv=rot(HALF),P=v.P;
-  const cv=document.createElement('canvas');cv.width=v.w*v.h;cv.height=v.d;const g=cv.getContext('2d'),im=g.createImageData(cv.width,cv.height),D=im.data;
-  for(let z=0;z<v.h;z++)for(let y=0;y<v.d;y++)for(let x=0;x<v.w;x++){const i=v.I(x,y,z),m=v.a[i];if(!m)continue;const Mt=MATS[m];let R,G,B;
+  const[bx,by,bw,bd]=v.bb,cv=document.createElement('canvas');cv.width=bw*v.top;cv.height=bd;const g=cv.getContext('2d'),im=g.createImageData(cv.width,cv.height),D=im.data;
+  for(let z=0;z<v.top;z++)for(let y=by;y<by+bd;y++)for(let x=bx;x<bx+bw;x++){const i=v.I(x,y,z),m=v.a[i];if(!m)continue;const Mt=MATS[m];let R,G,B;
     if(!P.SF[i]){[R,G,B]=Mt.ramp[1]}else{const nx=P.NX[i],ny=P.NY[i],nz=P.NZ[i],dk=Math.max(0,nx*k[0]+ny*k[1]+nz*k[2]);
       let t=(.1+.78*dk)*6+P.ED[i]*1.05-P.AO[i]*1.6;const hh=hash(x,y,z);
       if(Mt.tex){if(hh<Mt.tex*.5)t-=1;else if(hh>1-Mt.tex*.22)t+=.7}
@@ -358,7 +379,7 @@ function bake(v,ang){const c=Math.cos(-ang),sn=Math.sin(-ang),rot=L=>[L[0]*c-L[1
       [R,G,B]=Mt.ramp[Math.max(0,Math.min(6,Math.round(t)))];
       if(!Mt.emit){const rr=nx*r[0]+ny*r[1]+nz*r[2];if(rr>.35){const a=Math.min(1,(rr-.35)*2)*.42*(1-P.AO[i]);R+=(RIMC[0]-R)*a;G+=(RIMC[1]-G)*a;B+=(RIMC[2]-B)*a}}
       if(Mt.gloss){const sp=nx*hv[0]+ny*hv[1]+nz*hv[2];if(sp>.86){const a=Math.min(1,(sp-.86)*8)*Mt.gloss;R+=(255-R)*a;G+=(250-G)*a;B+=(255-B)*a}}}
-    const p=(y*cv.width+z*v.w+x)*4;D[p]=R;D[p+1]=G;D[p+2]=B;D[p+3]=255}
+    const p=((y-by)*cv.width+z*bw+x-bx)*4;D[p]=R;D[p+1]=G;D[p+2]=B;D[p+3]=255}
   g.putImageData(im,0,0);return cv}
 const BUILD={make:mCamera,movies:mProjector,draw:mEasel,gallery:mFrame,store:mVend,computers:mCRT,settings:mToolbox,gpu:mPC,writer:mWriter};
 const VC={},BC={};
@@ -366,25 +387,31 @@ const getV=(k,f)=>VC[k+f]||(VC[k+f]=prep(BUILD[k](f)));
 function getBake(k,f,ang){const b=Math.round((((ang%TAU)+TAU)%TAU)/TAU*NB)%NB,key=k+'|'+f+'|'+b;return BC[key]||(BC[key]=bake(getV(k,f),b*TAU/NB))}
 
 /* ---------- drawing ---------- */
-const A=document.createElement('canvas'),Ag=A.getContext('2d'),Bc=document.createElement('canvas'),Bg=Bc.getContext('2d');
-function renderObj(cvb,v,s,ang){const R=Math.hypot(v.w,v.d)/2*s,lift=s*LIFT,W2=Math.ceil(R*2)+6,H2=Math.ceil(R*2*Q+v.h*lift)+6;
-  if(A.width<W2||A.height<H2){A.width=Bc.width=Math.max(A.width,W2);A.height=Bc.height=Math.max(A.height,H2)}
-  Ag.setTransform(1,0,0,1,0,0);Ag.clearRect(0,0,W2,H2);Ag.imageSmoothingEnabled=false;
-  const ox=Math.round(W2/2),oy=Math.round(H2-3-R*Q),c=Math.cos(ang),sn=Math.sin(ang),sub=Math.max(1,Math.ceil(lift-.05));
-  for(let z=0;z<v.h;z++)for(let q=0;q<sub;q++){Ag.setTransform(s*c,s*Q*sn,-s*sn,s*Q*c,ox,Math.round(oy-(z+q/sub)*lift));Ag.drawImage(cvb,z*v.w,0,v.w,v.d,-v.w/2,-v.d/2,v.w,v.d)}
+/* finished pictures are kept and reused while the object has not visibly moved (angle in 1/256 turns, size in 1/32 steps) */
+const SC=new Map(),SC_MAX=48,Fc=document.createElement('canvas'),Fg=Fc.getContext('2d');
+const qa=a=>Math.round(a/TAU*256)*TAU/256,qs=s=>Math.round(s*32)/32;
+function renderObj(cvb,v,s,ang,key){if(key){const hit=SC.get(key);if(hit){SC.delete(key);SC.set(key,hit);return hit}}
+  const R=(v.rad+2)*s,lift=s*LIFT,W2=Math.ceil(R*2)+6,H2=Math.ceil(R*2*Q+v.top*lift)+6,[bx,by,bw,bd]=v.bb;
+  let o=null;if(key&&SC.size>=SC_MAX){const k0=SC.keys().next().value;o=SC.get(k0);SC.delete(k0)}
+  const A=o?o.a:document.createElement('canvas'),Bc=o?o.b:document.createElement('canvas');A.width=Bc.width=W2;A.height=Bc.height=H2;
+  const Ag=A.getContext('2d'),Bg=Bc.getContext('2d');Ag.imageSmoothingEnabled=false;
+  const ox=Math.round(W2/2),oy=Math.round(H2-3-R*Q),c=Math.cos(ang),sn=Math.sin(ang),sub=Math.max(1,Math.ceil(lift-.12));
+  for(let z=0;z<v.top;z++)for(let q=0;q<sub;q++){Ag.setTransform(s*c,s*Q*sn,-s*sn,s*Q*c,ox,Math.round(oy-(z+q/sub)*lift));Ag.drawImage(cvb,z*bw,0,bw,bd,bx-v.w/2,by-v.d/2,bw,bd)}
   Ag.setTransform(1,0,0,1,0,0);
-  Bg.globalCompositeOperation='copy';Bg.drawImage(A,0,0);Bg.globalCompositeOperation='source-in';Bg.fillStyle='#07041a';Bg.fillRect(0,0,W2,H2);Bg.globalCompositeOperation='source-over';
-  return{w:W2,h:H2,ox,oy}}
+  Bg.drawImage(A,0,0);Bg.globalCompositeOperation='source-in';Bg.fillStyle='#07041a';Bg.fillRect(0,0,W2,H2);Bg.globalCompositeOperation='source-over';
+  const r={w:W2,h:H2,ox,oy,a:A,b:Bc};if(key)SC.set(key,r);return r}
 function putObj(g,o,X,Y,fog,refl){const dx=Math.round(X-o.ox),dy=Math.round(Y-o.oy);
-  if(refl){g.save();g.globalAlpha=.14*(1-fog);g.translate(Math.round(X),Math.round(Y));g.scale(1,-.5);g.drawImage(A,0,0,o.w,o.h,-o.ox,-o.oy,o.w,o.h);g.restore()}
-  for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(Bc,0,0,o.w,o.h,dx+a,dy+b,o.w,o.h);
-  g.drawImage(A,0,0,o.w,o.h,dx,dy,o.w,o.h);
-  if(fog>.01){Bg.globalCompositeOperation='source-in';Bg.fillStyle='#160f3e';Bg.fillRect(0,0,o.w,o.h);Bg.globalCompositeOperation='source-over';g.globalAlpha=fog;g.drawImage(Bc,0,0,o.w,o.h,dx,dy,o.w,o.h);g.globalAlpha=1}}
+  if(refl){g.save();g.globalAlpha=.14*(1-fog);g.translate(Math.round(X),Math.round(Y));g.scale(1,-.5);g.drawImage(o.a,-o.ox,-o.oy);g.restore()}
+  for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(o.b,dx+a,dy+b);
+  g.drawImage(o.a,dx,dy);
+  if(fog>.01){if(Fc.width<o.w||Fc.height<o.h){Fc.width=Math.max(Fc.width,o.w);Fc.height=Math.max(Fc.height,o.h)}
+    Fg.clearRect(0,0,o.w,o.h);Fg.drawImage(o.b,0,0);Fg.globalCompositeOperation='source-in';Fg.fillStyle='#160f3e';Fg.fillRect(0,0,o.w,o.h);Fg.globalCompositeOperation='source-over';
+    g.globalAlpha=fog;g.drawImage(Fc,0,0,o.w,o.h,dx,dy,o.w,o.h);g.globalAlpha=1}}
 const proj=(v,p,X,Y,s,ang)=>{const gx=p.x-v.w/2,gy=p.y-v.d/2,c=Math.cos(ang),sn=Math.sin(ang);return[X+s*(c*gx-sn*gy),Y+s*Q*(sn*gx+c*gy)-p.z*s*LIFT]};
-function drawThing(g,k,f,X,Y,s,ang,fog,fx,t,refl=true){const v=getV(k,f),o=renderObj(getBake(k,f,ang),v,s,ang);putObj(g,o,X,Y,fog,refl);
+function drawThing(g,k,f,X,Y,s,ang,fog,fx,t,refl=true){ang=qa(ang);s=qs(s);const v=getV(k,f),o=renderObj(getBake(k,f,ang),v,s,ang,k+'|'+f+'|'+ang.toFixed(4)+'|'+s);putObj(g,o,X,Y,fog,refl);
   const vis=1-fog*1.2;if(fx&&vis>0){for(const p of v.glow){const[gx,gy]=proj(v,p,X,Y,s,ang);fx.push({x:gx,y:gy,r:p.r*s,c:p.c,a:p.a*vis})}
-    if(v.cursor&&Math.floor(t/530)%2===0){const[gx,gy]=proj(v,v.cursor,X,Y,s,ang);fx.push({x:gx,y:gy,r:3*s,c:[45,226,230],a:.7*vis})}
-    if(v.beam){const[bx,by]=proj(v,v.beam,X,Y,s,ang),c=Math.cos(ang),sn=Math.sin(ang);fx.push({beam:1,x:bx,y:by,dx:c*v.beam.dx-sn*v.beam.dy,dy:Q*(sn*v.beam.dx+c*v.beam.dy),len:34*s,a:.3*vis*(0.85+0.15*Math.sin(t/60))})}}
+    if(v.cursor&&Math.floor(t/530)%2===0){const[gx,gy]=proj(v,v.cursor,X,Y,s,ang);fx.push({x:gx,y:gy,r:3*RES*s,c:[45,226,230],a:.7*vis})}
+    if(v.beam){const[bx,by]=proj(v,v.beam,X,Y,s,ang),c=Math.cos(ang),sn=Math.sin(ang);fx.push({beam:1,x:bx,y:by,dx:c*v.beam.dx-sn*v.beam.dy,dy:Q*(sn*v.beam.dx+c*v.beam.dy),len:34*RES*s,a:.3*vis*(0.85+0.15*Math.sin(t/60))})}}
   return v}
 function drawFx(g,fx,k){g.save();g.globalCompositeOperation='lighter';for(const e of fx){if(e.beam){const L=Math.hypot(e.dx,e.dy)||1,ux=e.dx/L,uy=e.dy/L,x0=e.x*k,y0=e.y*k,len=e.len*k,px=-uy,py=ux,w0=2*k,w1=len*.28,x1=x0+ux*len,y1=y0+uy*len;
       const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`rgba(255,240,200,${e.a})`);gr.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=gr;g.beginPath();g.moveTo(x0+px*w0,y0+py*w0);g.lineTo(x1+px*w1,y1+py*w1);g.lineTo(x1-px*w1,y1-py*w1);g.lineTo(x0-px*w0,y0-py*w0);g.fill();continue}
@@ -396,7 +423,7 @@ if(document.getElementById('stage')&&document.getElementById('objs')){
 const RING=[['make','Make','Pictures, videos and restyles','#ff3ea5'],['movies','Movies','soReal and the Lab, with the Writer','#a77bff'],['draw','Draw','Live Draw and Flipbook','#ffd23f'],['gallery','Gallery','Everything you have made','#ffb347'],['store','Store','Add and remove makers','#ff3ea5'],['computers','Computers','Code, desktops, Talk and Playground','#7dff6a'],['settings','Settings','Settings, money and usage','#2de2e6']];
 const FR={movies:3};
 const stage=document.getElementById('stage'),cv=document.getElementById('world'),ctx=cv.getContext('2d'),buf=document.createElement('canvas'),bg=buf.getContext('2d');
-const PX=2,still=matchMedia('(prefers-reduced-motion: reduce)').matches;let W=0,H=0,theta=0,target=0,drag=null,gpuOn=false,sound=false,ac=null,hits=[],onStage=true,onObjs=false;
+const PX=1,still=matchMedia('(prefers-reduced-motion: reduce)').matches;let W=0,H=0,theta=0,target=0,drag=null,gpuOn=false,sound=false,ac=null,hits=[],onStage=true,onObjs=false;
 const fit=()=>{const r=stage.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);buf.width=Math.ceil(W/PX);buf.height=Math.ceil(H/PX)};
 new ResizeObserver(fit).observe(stage);fit();
 const step=TAU/RING.length,idx=()=>((Math.round(-target/step)%RING.length)+RING.length)%RING.length;
@@ -408,21 +435,21 @@ function label(){const i=idx();if(i===shown)return;shown=i;document.getElementBy
 function frame(t){requestAnimationFrame(frame);if(onObjs)minis(t);if(!onStage)return;
   const bw=buf.width,bh=buf.height,d=cv.width/W,k=PX*d;bg.clearRect(0,0,bw,bh);
   if(!drag)theta+=(target-theta)*.14;
-  for(const s of STARS){const a=.25+.6*(.5+.5*Math.sin(t/(700+s.b*900)+s.p))*s.b;bg.fillStyle=s.b>.85?`rgba(255,220,250,${a})`:`rgba(170,160,255,${a})`;bg.fillRect(Math.floor(s.x*bw),Math.floor(s.y*bh),1,1)}
-  const cx=bw/2,R=Math.min(bw*(bw<230?.37:.4),bh*.62),ry=R*(bw<230?.36:.28),cy=Math.min(bh*.6,(H-150)/PX-ry),base=Math.max(1.25,Math.min(2.5,bw<230?bw/112:bw/140));
+  for(const s of STARS){const a=.25+.6*(.5+.5*Math.sin(t/(700+s.b*900)+s.p))*s.b;bg.fillStyle=s.b>.85?`rgba(255,220,250,${a})`:`rgba(170,160,255,${a})`;const z=s.b>.9?2:1;bg.fillRect(Math.floor(s.x*bw),Math.floor(s.y*bh),z,z)}
+  const nar=W<460,cx=bw/2,R=Math.min(bw*(nar?.37:.4),bh*.62),ry=R*(nar?.36:.28),cy=Math.min(bh*.6,(H-150)/PX-ry),base=Math.max(1.25,Math.min(2.5,nar?W/224:W/280));
   for(let i=0;i<120;i+=2){const a=i/120*TAU,c=Math.cos(a);bg.fillStyle=`rgba(120,96,255,${.18+.3*(c+1)/2})`;bg.fillRect(Math.round(cx+R*Math.sin(a)),Math.round(cy+ry*c),1,1)}
   const items=RING.map((r,i)=>{const a=theta+i*step;return{i,k:r[0],col:r[3],c:Math.cos(a),a,x:cx+R*Math.sin(a),y:cy+ry*Math.cos(a)}}).sort((a,b)=>a.c-b.c);
   const fx=[],pools=[];hits=[];
   const gs=base*1.05,fr=gpuOn?1+Math.floor(t/70)%4:0,gpuAng=-.62+(still?0:Math.sin(t/2600)*.12);
-  const drawGpu=()=>{const wy=cy-ry*.32,wx=cx+gs*13;pools.push({x:wx,y:wy,r:9*gs,c:gpuOn?[255,62,165]:[60,48,120],a:.5});drawThing(bg,'writer',fr,wx,wy,gs*.62,gpuAng+.3,0,fx,t);
-    const gy=cy-ry*.12;pools.push({x:cx,y:gy,r:13*gs,c:gpuOn?[45,226,230]:[70,56,140],a:gpuOn?.7:.4});drawThing(bg,'gpu',fr,cx-gs*2,gy,gs,gpuAng,0,fx,t);
-    hits.push({k:'gpu',x:cx*PX,y:(gy-14*gs)*PX,r:15*gs*PX},{k:'gpu',x:wx*PX,y:(wy-4*gs)*PX,r:8*gs*PX})};
+  const drawGpu=()=>{const U=gs*RES,wy=cy-ry*.32,wx=cx+U*13;pools.push({x:wx,y:wy,r:9*U,c:gpuOn?[255,62,165]:[60,48,120],a:.5});drawThing(bg,'writer',fr,wx,wy,gs*.62,gpuAng+.3,0,fx,t);
+    const gy=cy-ry*.12;pools.push({x:cx,y:gy,r:13*U,c:gpuOn?[45,226,230]:[70,56,140],a:gpuOn?.7:.4});drawThing(bg,'gpu',fr,cx-U*2,gy,gs,gpuAng,0,fx,t);
+    hits.push({k:'gpu',x:cx*PX,y:(gy-14*U)*PX,r:15*U*PX},{k:'gpu',x:wx*PX,y:(wy-4*U)*PX,r:8*U*PX})};
   let done=false;
-  for(const o of items){if(!done&&o.c>-.05){drawGpu();done=true}const dep=(o.c+1)/2,s=base*(bw<230?.5+.68*dep:.62+.5*dep),fog=(1-dep)*.55,ang=-o.a+(still?0:Math.sin(t/1700+o.i)*.26),f=FR[o.k]?Math.floor(t/120)%FR[o.k]:0;
-    pools.push({x:o.x,y:o.y,r:13*s,c:hx(o.col),a:.15+.45*dep});
-    const v=drawThing(bg,o.k,f,o.x,o.y,s,ang,fog,fx,t);hits.push({k:o.i,x:o.x*PX,y:(o.y-v.h*s*LIFT*.45)*PX,r:s*15*PX})}
+  for(const o of items){if(!done&&o.c>-.05){drawGpu();done=true}const dep=(o.c+1)/2,s=base*(nar?.5+.68*dep:.62+.5*dep),fog=(1-dep)*.55,ang=-o.a+(still?0:Math.sin(t/1700+o.i)*.26),f=FR[o.k]?Math.floor(t/120)%FR[o.k]:0;
+    pools.push({x:o.x,y:o.y,r:13*RES*s,c:hx(o.col),a:.15+.45*dep});
+    const v=drawThing(bg,o.k,f,o.x,o.y,s,ang,fog,fx,t);hits.push({k:o.i,x:o.x*PX,y:(o.y-v.top*s*LIFT*.45)*PX,r:s*15*RES*PX})}
   if(!done)drawGpu();
-  for(const m of MOTES){const y=((m.y-t*m.v)%1+1)%1,x=m.x+Math.sin(t/3000+m.y*9)*.01;bg.fillStyle=['rgba(255,62,165,.5)','rgba(45,226,230,.5)','rgba(255,210,63,.45)'][m.c];bg.fillRect(Math.floor(x*bw),Math.floor(y*bh),1,1)}
+  for(const m of MOTES){const y=((m.y-t*m.v)%1+1)%1,x=m.x+Math.sin(t/3000+m.y*9)*.01;bg.fillStyle=['rgba(255,62,165,.5)','rgba(45,226,230,.5)','rgba(255,210,63,.45)'][m.c];bg.fillRect(Math.floor(x*bw),Math.floor(y*bh),2,2)}
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
   for(const p of pools){ctx.save();ctx.translate(p.x*k,p.y*k);ctx.scale(1,.42);const r=p.r*k,gr=ctx.createRadialGradient(0,0,0,0,0,r);gr.addColorStop(0,`rgba(${p.c[0]},${p.c[1]},${p.c[2]},${p.a*.5})`);gr.addColorStop(1,`rgba(${p.c[0]},${p.c[1]},${p.c[2]},0)`);ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.restore()}
   ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0,bw*k,bh*k);drawFx(ctx,fx,k);
