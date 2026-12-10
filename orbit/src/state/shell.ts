@@ -102,7 +102,10 @@ interface ShellState {
   split: SplitState;
   settings: Settings;
   toasts: { id: number; text: string; tone: 'info' | 'error' | 'success' }[];
+  /** Goes up each time the Style Changer is asked for: Make opens its "Restyle a video" screen. */
+  restyle: number;
 
+  /** Open an app. The Style Changer is part of Make now: asking for it opens Make on "Restyle a video". */
   launch(app: AppId): void;
   goHome(): void;
   closeApp(app: AppId): void;
@@ -144,8 +147,11 @@ export const useShell = create<ShellState>()(
       split: DEFAULT_SPLIT,
       settings: DEFAULT_SETTINGS,
       toasts: [],
+      restyle: 0,
 
-      launch(app) {
+      launch(asked) {
+        const app: AppId = asked === 'style' ? 'make' : asked;
+        if (asked === 'style') set({ restyle: get().restyle + 1 });
         const { openApps, split } = get();
         // Launching an app that isn't part of the split leaves split view (it stays enabled for later).
         const inSplit = split.enabled && (app === split.left || app === split.right);
@@ -203,10 +209,15 @@ export const useShell = create<ShellState>()(
       partialize: (s) => ({ settings: { ...s.settings, nsfwView: undefined }, split: { ...s.split, enabled: false } }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ShellState>;
+        const split = { ...DEFAULT_SPLIT, ...(p.split ?? {}), enabled: false };
+        // The Style Changer is part of Make now: a split saved with it shows Make there instead.
+        if (split.left === 'style') split.left = 'make';
+        if (split.right === 'style') split.right = 'make';
+        if (split.left === split.right) Object.assign(split, { left: DEFAULT_SPLIT.left, right: DEFAULT_SPLIT.right });
         return {
           ...current,
           settings: migrate({ ...DEFAULT_SETTINGS, ...(p.settings ?? {}) }),
-          split: { ...DEFAULT_SPLIT, ...(p.split ?? {}), enabled: false },
+          split,
         };
       },
     },
@@ -220,4 +231,4 @@ function migrate(s: Settings): Settings {
   return rest;
 }
 
-export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'livedraw', 'flipbook', 'store', 'soreal', 'lab', 'writer', 'style', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];
+export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'livedraw', 'flipbook', 'store', 'soreal', 'lab', 'writer', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];

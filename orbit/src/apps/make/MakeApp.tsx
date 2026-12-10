@@ -10,6 +10,7 @@ import { BatchMake } from './BatchMake';
 import { CloudMake } from './CloudMake';
 import { CharactersScreen } from './CharactersScreen';
 import { MakeDownloads } from './MakeDownloads';
+import StyleApp from '../style/StyleApp';
 import { MachineNotice } from '../../ui/MachineNotice';
 import { SpeedChoice, useSpeed } from '../../ui/SpeedChoice';
 import '../agent/agent.css';
@@ -21,7 +22,7 @@ import './make.css';
  * scrolling): swipe left for the next step, right to go back. The gallery and making in the cloud
  * open over it. Drawing lives in Live Draw ("Draw it" opens it).
  */
-export default function MakeApp({ isActive }: AppProps) {
+export default function MakeApp({ isActive, placement, compact }: AppProps) {
   const ai = useMemo(() => getLocalAi(), []);
   const toast = useShell((s) => s.toast);
   const launch = useShell((s) => s.launch);
@@ -30,6 +31,33 @@ export default function MakeApp({ isActive }: AppProps) {
   const [cloudOpen, setCloudOpen] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
   const [charsOpen, setCharsOpen] = useState(false);
+  // "Restyle a video": the Style Changer, now part of Make. Asking for the Style Changer anywhere opens it.
+  const restyleAsk = useShell((s) => s.restyle);
+  const [restyleOpen, setRestyleOpenNow] = useState(restyleAsk > 0);
+  const [restyleKept, setRestyleKept] = useState(restyleAsk > 0);
+  const setRestyleOpen = (on: boolean) => {
+    setRestyleOpenNow(on);
+    if (on) setRestyleKept(true);
+  };
+  useEffect(() => {
+    if (!restyleAsk) return;
+    // Handled: Make opened later on its own lands on the steps again.
+    useShell.setState({ restyle: 0 });
+    setCloudOpen(false);
+    setBatchOpen(false);
+    setCharsOpen(false);
+    setRestyleOpen(true);
+  }, [restyleAsk]);
+  // Carrying on from the gallery ("Use prompt", "Make it move", "Edit") lands on the steps: whatever covers
+  // them steps aside (the restyle screen stays mounted underneath, so a restyle being made keeps going).
+  const makeAsk = useWorkspace((s) => (s.intent?.app === 'make' ? s.intent.seq : null));
+  useEffect(() => {
+    if (makeAsk == null) return;
+    setRestyleOpenNow(false);
+    setCloudOpen(false);
+    setBatchOpen(false);
+    setCharsOpen(false);
+  }, [makeAsk]);
   const [useCharacter, setUseCharacter] = useState<{ id: string; n: number } | null>(null);
   const [seed, setSeed] = useState<{ prompt: string; kind: CloudKind; n: number } | null>(null);
   const [moved, setMoved] = useState(0);
@@ -113,9 +141,10 @@ export default function MakeApp({ isActive }: AppProps) {
         ai={ai}
         machineOn={machineOn}
         isActive={isActive}
-        covered={cloudOpen || charsOpen || batchOpen}
+        covered={cloudOpen || charsOpen || batchOpen || restyleOpen}
         useCharacter={useCharacter}
         onCharacters={() => setCharsOpen(true)}
+        onRestyle={() => setRestyleOpen(true)}
         onOpenMakers={openMakers}
         picks={waking && !machineOn && status?.picks ? firstNow : null}
         onFirst={(ids) => void setFirstOrder(ids)}
@@ -168,6 +197,18 @@ export default function MakeApp({ isActive }: AppProps) {
           <BatchMake ai={ai} machineOn={machineOn} isActive={isActive && batchOpen} />
         </div>
       </section>
+      {/* Restyle a video (the Style Changer): mounted once opened, so a restyle being made keeps its progress. */}
+      {restyleKept && (
+        <section className="mk-screen mk-restyle" aria-label="Restyle a video" hidden={!restyleOpen}>
+          <header className="mk-screen-head mk-screen-head-bare">
+            <button type="button" className="mk-top-btn" onClick={() => setRestyleOpen(false)}>
+              <Icon name="back" size={18} />
+              <span>Back to making</span>
+            </button>
+          </header>
+          <StyleApp isActive={isActive && restyleOpen} placement={placement} compact={compact} />
+        </section>
+      )}
       {/* Characters: made-up adults you create from words, to add to a prompt or swap in. Over the steps, like the gallery. */}
       <section className="mk-screen mk-characters" aria-label="Characters" hidden={!charsOpen}>
         <CharactersScreen

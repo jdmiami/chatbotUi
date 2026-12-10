@@ -68,7 +68,8 @@ function useOpenFromLink() {
     try {
       const url = new URL(location.href);
       const app = url.searchParams.get('open') as AppId | null;
-      if (!app || !APP_ORDER.includes(app)) return;
+      // (?open=style still works: the Style Changer is part of Make, and launching it opens it there.)
+      if (!app || !(APP_ORDER.includes(app) || app === 'style')) return;
       useShell.getState().launch(app);
       url.searchParams.delete('open');
       history.replaceState(history.state, '', url.pathname + url.search + url.hash);

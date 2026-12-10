@@ -173,6 +173,7 @@ export function CreateView({
   covered = false,
   useCharacter = null,
   onCharacters,
+  onRestyle,
   picks = null,
   onFirst,
 }: {
@@ -197,6 +198,8 @@ export function CreateView({
   useCharacter?: { id: string; n: number } | null;
   /** Opens Characters (to make the first one). */
   onCharacters?: () => void;
+  /** Opens "Restyle a video" (the Style Changer, part of Make). */
+  onRestyle?: () => void;
   /**
    * The AI machine on GPU.ai is starting: what loads first, in order (the makers menu adds to it and
    * changes it, like the bar at the top of Make). Null otherwise.
@@ -877,8 +880,18 @@ export function CreateView({
               <span className="mk-kind-hint">Make a person once, then use them in any picture or video</span>
             </button>
           )}
+          {/* The Style Changer: a product video in a new look, over the steps like Characters. */}
+          {onRestyle && (
+            <button type="button" className="mk-kind mk-kind-restyle" style={{ '--i': KINDS.length + 1 } as React.CSSProperties} onClick={() => onRestyle()}>
+              <span className="mk-kind-art" aria-hidden>
+                <Icon name="sparkle" size={20} />
+              </span>
+              <span className="mk-kind-label">A restyle</span>
+              <span className="mk-kind-hint">Your product video, in a new look</span>
+            </button>
+          )}
           {/* Drawing has its own app now: this opens it. */}
-          <button type="button" className="mk-kind mk-kind-draw" style={{ '--i': KINDS.length + 1 } as React.CSSProperties} onClick={() => launch('livedraw')}>
+          <button type="button" className="mk-kind mk-kind-draw" style={{ '--i': KINDS.length + 2 } as React.CSSProperties} onClick={() => launch('livedraw')}>
             <span className="mk-kind-art" aria-hidden>
               <Icon name="brush" size={20} />
             </span>

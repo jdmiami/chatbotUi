@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openApp, openIndex } from './helpers';
 import { mockAi } from './aiMocks';
 
 // The Style Changer: a product video (sent, filmed or from the gallery), a look (tiles, your words, a
@@ -75,12 +75,41 @@ async function openStyle(page: Page) {
       localStorage.setItem('orbit:shell:v1', JSON.stringify({ state: { settings: { orb: false, motion: 'reduce', motionPicked: true, introSeen: true } }, version: 0 }));
   });
   await page.goto('/');
-  await page.getByRole('button', { name: /^Index/ }).click();
-  await page.getByRole('dialog', { name: 'Index' }).locator('.o5-index-list').getByRole('button', { name: /Style Changer/ }).click();
-  const app = page.locator('.app-window[data-app="style"]').getByTestId('style');
+  // The Style Changer is part of Make: "A restyle" on its first step.
+  await page.getByRole('main', { name: 'Home' }).getByRole('button', { name: 'Open Make' }).click();
+  const make = page.locator('.app-window[data-app="make"]');
+  await make.getByRole('button', { name: /^A restyle/ }).click();
+  const app = make.getByTestId('style');
   await expect(app).toBeVisible();
   return app;
 }
+
+test('Restyle a video is part of Make: Back returns to the steps, and asking for the Style Changer elsewhere opens it there', async ({ page }) => {
+  await page.route(/\/api\/styles(\?.*)?$/, (r) => r.fulfill({ json: { configured: true, presets: [], saved: [] } }));
+  const app = await openStyle(page);
+  const make = page.locator('.app-window[data-app="make"]');
+  await make.getByRole('button', { name: 'Back to making' }).click();
+  await expect(app).toBeHidden();
+  await expect(make.getByRole('radiogroup', { name: 'What to make' })).toBeVisible();
+  // No separate app any more: the Index lists Make only, and the home's Make opens Make straight away.
+  await page.getByRole('button', { name: /^Index/ }).click();
+  const index = page.getByRole('dialog', { name: 'Index' });
+  await expect(index.locator('.o5-index-list').getByRole('button', { name: /Style Changer/ })).toHaveCount(0);
+  await expect(index.locator('.o5-index-list').getByRole('button', { name: /Make/ }).first()).toContainText('restyles');
+  await page.keyboard.press('Escape');
+  // An old link (?open=style) still lands on it, inside Make.
+  await page.goto('/?open=style');
+  await expect(page.locator('.app-window[data-app="make"]').getByTestId('style')).toBeVisible();
+  await expect(page.locator('.app-window[data-app="style"]')).toHaveCount(0);
+  // Handled once: Make closed and opened again later lands on the steps, not on the restyle.
+  const index2 = await openIndex(page);
+  await index2.getByRole('button', { name: 'Close Make' }).click();
+  await expect(page.locator('.app-window[data-app="make"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const again = await openApp(page, 'make');
+  await expect(again.getByRole('radiogroup', { name: 'What to make' })).toBeVisible();
+  await expect(again.getByTestId('style')).toHaveCount(0);
+});
 
 test('Style Changer: a video, a look from a tile, your words and a photo, saved, then restyled at its best', async ({ page }) => {
   await mockAi(page, 'on');
