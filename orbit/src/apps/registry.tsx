@@ -37,6 +37,7 @@ const raw: Record<AppId, () => Promise<{ default: ComponentType<AppProps> }>> = 
   livedraw: () => import('./livedraw/LiveDrawApp'),
   flipbook: () => import('./flipbook/FlipbookApp'),
   store: () => import('./store/StoreApp'),
+  movies: () => import('./movies/MoviesApp'),
   soreal: () => import('./soreal/SoRealApp'),
   writer: () => import('./writer/WriterApp'),
   style: () => import('./style/StyleApp'),
@@ -142,6 +143,15 @@ export const APPS: Record<AppId, AppMeta> = {
     tile: 'linear-gradient(145deg, #f3d36b, #e0873a 55%, #5a2d1c)',
     glyph: '#fff8e6',
     component: lazy(loaders.flipbook),
+  },
+  movies: {
+    id: 'movies',
+    name: 'Movies',
+    description: 'soReal, the Lab and the Writer: a movie from one idea, clips made while the machine is on, and the words that steer them',
+    icon: 'film',
+    tile: 'linear-gradient(145deg, #a77bff, #c2185b 55%, #2a0a4a)',
+    glyph: '#fff1e0',
+    component: lazy(loaders.movies),
   },
   soreal: {
     id: 'soreal',

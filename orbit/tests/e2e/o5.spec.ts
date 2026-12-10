@@ -88,15 +88,24 @@ test.describe('Orbit 0.5', () => {
     await expect(home.locator('.o6-name')).toHaveText('Settings');
     await page.keyboard.press('ArrowRight');
 
-    // Movies holds three apps: a panel to pick from; Escape closes it.
+    // Draw holds two apps: a panel to pick from; Escape closes it.
     await home.getByRole('button', { name: 'Turn right' }).click();
-    await home.getByRole('button', { name: 'Open Movies' }).click();
-    const panel = page.getByRole('dialog', { name: 'Movies' });
-    await expect(panel.locator('.o6-app')).toHaveCount(3);
+    await home.getByRole('button', { name: 'Turn right' }).click();
+    await expect(home.locator('.o6-name')).toHaveText('Draw');
+    await home.getByRole('button', { name: 'Open Draw' }).click();
+    const panel = page.getByRole('dialog', { name: 'Draw' });
+    await expect(panel.locator('.o6-app')).toHaveCount(2);
     await expectTappable(page, '.o6-slab');
     await expectNoHorizontalOverflow(page);
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
+
+    // Movies is one app now (soReal, the Lab and the Writer are its tabs): it opens straight away.
+    await openRoom(page, 'Movies');
+    const movies = page.locator('.app-window[data-app="movies"]');
+    await expect(movies.getByRole('tab', { name: 'soReal' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('button', { name: /^Index/ }).click();
+    await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Home/ }).click();
 
     // Computers: pick Talk from its panel.
     await openRoom(page, 'Computers');

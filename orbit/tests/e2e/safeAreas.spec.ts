@@ -18,7 +18,8 @@ for (const app of ['writer', 'store', 'gallery', 'make', 'lab', 'ai', 'settings'
       });
     }, TOP);
     await page.goto(`/?open=${app}`);
-    const win = page.locator(`.app-window[data-app="${app}"]`);
+    // The Lab and the Writer are tabs of Movies: the Movies window, open on that tab.
+    const win = page.locator(`.app-window[data-app="${app === 'lab' || app === 'writer' ? 'movies' : app}"]`);
     await expect(win).toBeVisible();
     await page.waitForTimeout(600);
     const under = await win.evaluate((w, top) => {

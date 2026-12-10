@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openApp } from './helpers';
 import { mockAi } from './aiMocks';
 
 // The Writer: the Lab's prompt writer on its own page. Check it works, test it, steer it with your words
@@ -88,9 +88,7 @@ async function settle(page: Page) {
 async function openWriter(page: Page) {
   await settle(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Index/ }).click();
-  await page.getByRole('dialog', { name: 'Index' }).locator('.o5-index-list').getByRole('button', { name: /Writer/ }).click();
-  const w = page.locator('.app-window[data-app="writer"]').getByTestId('writer');
+  const w = (await openApp(page, 'writer')).getByTestId('writer');
   await expect(w).toBeVisible();
   return w;
 }
@@ -175,13 +173,11 @@ test('the Writer opens from the Lab, and from a link', async ({ page }) => {
   await mockWriter(page);
   await settle(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Index/ }).click();
-  await page.getByRole('dialog', { name: 'Index' }).locator('.o5-index-list').getByRole('button', { name: /Lab/ }).click();
-  await page.locator('.app-window[data-app="lab"]').getByRole('button', { name: 'Open the Writer' }).click();
-  await expect(page.locator('.app-window[data-app="writer"]').getByTestId('writer-status')).toContainText('On and writing');
+  await (await openApp(page, 'lab')).getByRole('button', { name: 'Open the Writer' }).click();
+  await expect(page.locator('.app-window[data-app="movies"] #mv-pane-writer').getByTestId('writer-status')).toContainText('On and writing');
 
   await page.goto('/?open=writer');
-  await expect(page.locator('.app-window[data-app="writer"]').getByTestId('writer-status')).toContainText('On and writing');
+  await expect(page.locator('.app-window[data-app="movies"] #mv-pane-writer').getByTestId('writer-status')).toContainText('On and writing');
   expect(new URL(page.url()).search).toBe('');
 });
 
@@ -214,7 +210,7 @@ test('the Writer with the AI machine off: it says the writer has its own GPU; th
   await page.route('**/api/ai/gpus?machine=ai', (r) => r.fulfill({ json: GPUS }));
   await settle(page);
   await page.goto('/?open=writer');
-  const w = page.locator('.app-window[data-app="writer"]');
+  const w = page.locator('.app-window[data-app="movies"] #mv-pane-writer');
   await expect(w).toContainText('own separate GPU');
   // The GPU you pick is for the makers; the writer chooses its own.
   await expect(w.getByTestId('wr-gpu-which')).toContainText('for your makers');

@@ -38,7 +38,11 @@ export const APP_WORDS: [RegExp, AppId][] = [
   [/\b(term(inal)?|shell|console|command line)\b/, 'terminal'],
   [/\b(code|editor|files?|project)\b/, 'editor'],
   [/\b(anti ?gravity|agent|coding agent)\b/, 'agent'],
-  [/\b(so ?real|movies?|films?)\b/, 'soreal'],
+  // Movies, and its three tabs by name.
+  [/\bso ?real\b/, 'soreal'],
+  [/\b(the )?lab\b/, 'lab'],
+  [/\b(prompt )?writer\b/, 'writer'],
+  [/\b(movies?|films?)\b/, 'movies'],
   [/\b(stats|statistics|storage|usage|cost|spending|ram|cpu|gpu)\b/, 'stats'],
   [/\b(settings?|preferences|options)\b/, 'settings'],
   [/\b(flip ?book|stick ?(man|men|figures?)|animat(e|ion|ing) drawings?)\b/, 'flipbook'],
