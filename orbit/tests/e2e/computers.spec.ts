@@ -37,7 +37,7 @@ test('Computers: five tabs that keep their place, the Index lists it once, and o
   await page.keyboard.press('ArrowLeft');
   await expect(tabs.getByRole('tab', { name: 'Talk' })).toHaveAttribute('aria-selected', 'true');
   await expect(tabs.getByRole('tab', { name: 'Talk' })).toBeFocused();
-  await expect(box).toHaveValue('half a thought');
+  await expect(box).toHaveText('half a thought');
   await page.keyboard.press('End');
   await expect(tabs.getByRole('tab', { name: 'Windows' })).toHaveAttribute('aria-selected', 'true');
   await expect(computersTab(page, 'windows')).toBeVisible();
