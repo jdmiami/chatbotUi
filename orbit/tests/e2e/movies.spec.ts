@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalOverflow, moviesTab, openApp, openIndex, openOrbit } from './helpers';
+import { expectNoHorizontalOverflow, expectValue, moviesTab, openApp, openIndex, openOrbit } from './helpers';
 import { mockAi } from './aiMocks';
 import { mockMovies } from './soRealMocks';
 
@@ -35,7 +35,7 @@ test('Movies: three tabs that keep their place, the Index lists it once, and old
   await moviesTab(page, 'writer').getByRole('button', { name: 'Open the Lab' }).click();
   await expect(tabs.getByRole('tab', { name: 'Lab' })).toHaveAttribute('aria-selected', 'true');
   await tabs.getByRole('tab', { name: 'soReal' }).click();
-  await expect(idea).toHaveValue('A lighthouse keeper finds a door');
+  await expectValue(idea, 'A lighthouse keeper finds a door');
   await expectNoHorizontalOverflow(page);
   await expect(page.locator('.app-window[data-app="soreal"], .app-window[data-app="lab"], .app-window[data-app="writer"]')).toHaveCount(0);
 
