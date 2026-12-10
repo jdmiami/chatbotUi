@@ -1,0 +1,286 @@
+/*
+ * Open Studio in Orbit 0.6's night colours: the top bar (back, Image / Video, your AI machine)
+ * and the sheets that turn the machine on and off. Phone first: everything fits 320 px wide.
+ */
+:root {
+  --os-bg: #0b0820;
+  --os-bg2: #120b2e;
+  --os-ink: #f1ecff;
+  --os-ink2: #b8afd9;
+  --os-pink: #ff3ea5;
+  --os-cyan: #2de2e6;
+  --os-yel: #ffd23f;
+  --os-slab: #1c1446;
+  --os-edge: #3a2a86;
+  color-scheme: dark;
+}
+html,
+body {
+  background: var(--os-bg);
+}
+#app {
+  height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
+}
+body {
+  height: 100dvh;
+}
+
+.os-top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 60px;
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 12px);
+  background: linear-gradient(180deg, var(--os-bg2), var(--os-bg));
+  border-bottom: 2px solid var(--os-edge);
+  color: var(--os-ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.os-top-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.os-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 6px 0 2px;
+  color: var(--os-ink);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.os-back span[aria-hidden] {
+  font-size: 26px;
+  line-height: 1;
+  color: var(--os-cyan);
+}
+.os-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--os-slab);
+  box-shadow: inset 0 0 0 2px var(--os-edge);
+}
+.os-tab {
+  min-height: 38px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--os-ink2);
+  font-weight: 700;
+  font-size: 14px;
+}
+.os-tab[aria-current='page'] {
+  background: var(--os-pink);
+  color: #fff;
+  box-shadow: 0 3px 0 #a3176a;
+}
+.os-tab:focus-visible,
+.os-back:focus-visible,
+.os-pill:focus-visible,
+.os-sheet button:focus-visible {
+  outline: 3px solid var(--os-yel);
+  outline-offset: 2px;
+}
+
+.os-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--os-slab);
+  box-shadow: inset 0 0 0 2px var(--os-edge), 0 3px 0 #08051a;
+  color: var(--os-ink);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.os-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.os-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6b6390;
+}
+.os-pill[data-state='on'] .os-dot {
+  background: var(--os-cyan);
+  box-shadow: 0 0 10px var(--os-cyan);
+}
+.os-pill[data-state='starting'] .os-dot,
+.os-pill[data-state='downloading'] .os-dot {
+  background: var(--os-yel);
+  animation: os-blink 1.2s ease-in-out infinite;
+}
+.os-pill[data-state='error'] .os-dot {
+  background: var(--os-pink);
+}
+@keyframes os-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-pill .os-dot {
+    animation: none !important;
+  }
+}
+@media (max-width: 560px) {
+  .os-brand {
+    display: none;
+  }
+  .os-pill {
+    padding: 0 12px;
+  }
+}
+
+.os-sheet-back {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(5, 3, 16, 0.7);
+  padding: 0 calc(env(safe-area-inset-right)) 0 calc(env(safe-area-inset-left));
+}
+@media (min-width: 700px) {
+  .os-sheet-back {
+    align-items: center;
+  }
+}
+.os-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 520px);
+  max-height: 86dvh;
+  padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px);
+  border-radius: 22px 22px 0 0;
+  background: var(--os-bg2);
+  box-shadow: inset 0 0 0 2px var(--os-edge);
+  color: var(--os-ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+@media (min-width: 700px) {
+  .os-sheet {
+    border-radius: 22px;
+  }
+}
+.os-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.os-note {
+  margin: 0;
+  color: var(--os-ink2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.os-note strong {
+  color: var(--os-ink);
+}
+.os-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  min-height: 0;
+}
+.os-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--os-slab);
+  box-shadow: inset 0 0 0 2px var(--os-edge);
+  color: var(--os-ink);
+  text-align: left;
+}
+.os-row[aria-checked='true'] {
+  box-shadow: inset 0 0 0 3px var(--os-cyan);
+}
+.os-row:disabled {
+  opacity: 0.45;
+}
+.os-row-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+.os-row-what {
+  color: var(--os-ink2);
+  font-size: 13px;
+}
+.os-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--os-yel);
+  color: #1b1030;
+  font-size: 11px;
+  font-weight: 800;
+}
+.os-foot {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.os-foot button {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 15px;
+}
+.os-ghost {
+  color: var(--os-ink);
+  box-shadow: inset 0 0 0 2px var(--os-edge);
+}
+.os-primary {
+  flex: 1 1 auto;
+  background: var(--os-cyan);
+  color: #0b0820;
+  box-shadow: 0 4px 0 #13979a;
+}
+.os-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #13979a;
+}
+.os-primary:disabled {
+  opacity: 0.5;
+}
+.os-danger {
+  background: var(--os-pink);
+  color: #fff;
+  box-shadow: 0 4px 0 #a3176a;
+}

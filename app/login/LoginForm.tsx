@@ -3,15 +3,17 @@
 import { useActionState, useState } from 'react';
 import { login, type LoginState } from './actions';
 import Masthead from '../Masthead';
+import type { UiChoice } from '@/lib/uiChoice';
 
 const LOOKS = [
   { id: 'orbit', name: 'Orbit', what: 'Everything: every app, the orb, desktops and code.' },
   { id: 'simple', name: 'Simple', what: 'Make, Lab, AI Center and Gallery. Light and quick on a phone.' },
+  { id: 'open', name: 'Open Studio', what: 'The open-source picture and video studio, on your AI machine.' },
 ] as const;
 
-export default function LoginForm({ needsCode, next = '/', ui = 'orbit' }: { needsCode: boolean; next?: string; ui?: 'orbit' | 'simple' }) {
+export default function LoginForm({ needsCode, next = '/', ui = 'orbit' }: { needsCode: boolean; next?: string; ui?: UiChoice }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
-  const [look, setLook] = useState<'orbit' | 'simple'>(ui);
+  const [look, setLook] = useState<UiChoice>(ui);
 
   return (
     <form action={action} className="card login">
@@ -65,7 +67,7 @@ export default function LoginForm({ needsCode, next = '/', ui = 'orbit' }: { nee
       )}
 
       <button type="submit" disabled={pending}>
-        {pending ? 'Signing in…' : `Sign in to ${look === 'simple' ? 'Simple' : 'Orbit'}`}
+        {pending ? 'Signing in…' : `Sign in to ${LOOKS.find((l) => l.id === look)?.name ?? 'Orbit'}`}
       </button>
     </form>
   );

@@ -1,55 +1,118 @@
+/* The front door in Orbit 0.6's night colours: a dark violet void, neon marks, slabs that press in. */
 .page {
+  --bg: #0b0820;
+  --bg2: #120b2e;
+  --ink: #f1ecff;
+  --ink2: #b8afd9;
+  --pink: #ff3ea5;
+  --cyan: #2de2e6;
+  --yel: #ffd23f;
+  --slab: #1c1446;
+  --edge: #3a2a86;
   min-height: 100dvh;
   margin: 0;
-  padding: calc(env(safe-area-inset-top) + 48px) max(16px, calc((100% - 608px) / 2)) calc(env(safe-area-inset-bottom) + 32px);
-  background: #0d0c0b;
-  color: #f2efe9;
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  padding: calc(env(safe-area-inset-top) + 48px) max(calc(env(safe-area-inset-right) + 16px), calc((100% - 608px) / 2))
+    calc(env(safe-area-inset-bottom) + 32px) max(calc(env(safe-area-inset-left) + 16px), calc((100% - 608px) / 2));
+  background: radial-gradient(120% 80% at 50% 110%, #1d1150 0%, var(--bg2) 45%, var(--bg) 80%);
+  color: var(--ink);
+  color-scheme: dark;
+  font: 16px/1.45 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
 }
 .kick {
-  font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #857f75;
+  color: var(--cyan);
   margin: 0;
 }
 .title {
-  font: 400 34px/1.08 'New York', 'Iowan Old Style', Georgia, serif;
+  font-size: clamp(30px, 8vw, 40px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   margin: 8px 0 24px;
 }
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 .choice {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 18px;
-  min-height: 88px;
-  border: 1px solid #2a2724;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 16px;
+  min-height: 92px;
   border-radius: 18px;
-  background: #161412;
+  background: var(--slab);
+  box-shadow: inset 0 0 0 2px var(--edge), 0 5px 0 #08051a;
   color: inherit;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, box-shadow 90ms ease;
 }
 .choice:hover,
 .choice:focus-visible {
-  border-color: #8b9cff;
-  background: #171a2e;
+  box-shadow: inset 0 0 0 3px var(--cyan), 0 5px 0 #08051a;
   outline: none;
 }
+.choice:focus-visible {
+  outline: 3px solid var(--yel);
+  outline-offset: 3px;
+}
+.choice:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 0 0 3px var(--cyan), 0 1px 0 #08051a;
+}
+.mark {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  image-rendering: pixelated;
+}
+.markOrbit {
+  background: radial-gradient(circle at 50% 50%, var(--ink) 0 18%, transparent 19%),
+    radial-gradient(circle at 50% 50%, transparent 0 38%, var(--pink) 39% 47%, transparent 48%), var(--bg2);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--pink) 45%, transparent);
+}
+.markSimple {
+  background: linear-gradient(var(--yel) 0 0) 12px 14px / 24px 4px no-repeat, linear-gradient(var(--yel) 0 0) 12px 22px / 18px 4px no-repeat,
+    linear-gradient(var(--yel) 0 0) 12px 30px / 22px 4px no-repeat, var(--bg2);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--yel) 35%, transparent);
+}
+.markOpen {
+  background: linear-gradient(135deg, transparent 0 58%, var(--pink) 58% 100%) 10px 22px / 28px 16px no-repeat,
+    radial-gradient(circle, var(--yel) 0 60%, transparent 62%) 28px 10px / 10px 10px no-repeat,
+    linear-gradient(var(--cyan) 0 0) 8px 8px / 32px 32px no-repeat, var(--bg2);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
 .name {
-  font: 400 28px/1.1 'New York', 'Iowan Old Style', Georgia, serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 .what {
-  color: #b9b3a8;
+  color: var(--ink2);
   font-size: 15px;
 }
 .note {
-  color: #857f75;
+  color: var(--ink2);
   font-size: 14px;
-  margin: 18px 0 0;
+  margin: 22px 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
 }
