@@ -7,6 +7,9 @@ export type AppId =
   | 'agent'
   | 'ai'
   | 'make'
+  // Draw: Live Draw and Flipbook, as tabs of one app.
+  | 'draw'
+  // The two Draw tabs. Asking for one opens Draw on it (see launch).
   | 'livedraw'
   | 'flipbook'
   | 'store'
@@ -32,14 +35,19 @@ export type AppId =
 export const MOVIE_TABS = ['soreal', 'lab', 'writer'] as const;
 export type MoviesTab = (typeof MOVIE_TABS)[number];
 const isMoviesTab = (a: string): a is MoviesTab => (MOVIE_TABS as readonly string[]).includes(a);
+/** The tabs of Draw, in order. */
+export const DRAW_TABS = ['livedraw', 'flipbook'] as const;
+export type DrawTab = (typeof DRAW_TABS)[number];
+const isDrawTab = (a: string): a is DrawTab => (DRAW_TABS as readonly string[]).includes(a);
 
 /**
  * Apps that live inside another one now: the Style Changer in Make, soReal, the Lab and the Writer in
- * Movies. Asking for one opens the app it lives in.
+ * Movies, Live Draw and Flipbook in Draw. Asking for one opens the app it lives in.
  */
 export function homeOf(app: AppId): AppId {
   if (app === 'style') return 'make';
   if (isMoviesTab(app)) return 'movies';
+  if (isDrawTab(app)) return 'draw';
   return app;
 }
 
@@ -123,10 +131,13 @@ interface ShellState {
   restyle: number;
   /** The Movies tab on show. Not persisted: Movies opens on soReal unless a tab is asked for. */
   moviesTab: MoviesTab;
+  /** The Draw tab on show. Not persisted: Draw opens on Live Draw unless a tab is asked for. */
+  drawTab: DrawTab;
 
   /**
    * Open an app. The Style Changer is part of Make now: asking for it opens Make on "Restyle a video".
-   * soReal, the Lab and the Writer are tabs of Movies: asking for one opens Movies on that tab.
+   * soReal, the Lab and the Writer are tabs of Movies: asking for one opens Movies on that tab. Live
+   * Draw and Flipbook are tabs of Draw, the same way.
    */
   launch(app: AppId): void;
   goHome(): void;
@@ -171,11 +182,13 @@ export const useShell = create<ShellState>()(
       toasts: [],
       restyle: 0,
       moviesTab: 'soreal',
+      drawTab: 'livedraw',
 
       launch(asked) {
         const app = homeOf(asked);
         if (asked === 'style') set({ restyle: get().restyle + 1 });
         if (isMoviesTab(asked)) set({ moviesTab: asked });
+        if (isDrawTab(asked)) set({ drawTab: asked });
         const { openApps, split } = get();
         // Launching an app that isn't part of the split leaves split view (it stays enabled for later).
         const inSplit = split.enabled && (app === split.left || app === split.right);
@@ -234,7 +247,7 @@ export const useShell = create<ShellState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ShellState>;
         const split = { ...DEFAULT_SPLIT, ...(p.split ?? {}), enabled: false };
-        // Apps that live inside another one now (the Style Changer, soReal, the Lab, the Writer): a split
+        // Apps that live inside another one now (the Style Changer, the Movies and Draw tabs): a split
         // saved with one shows the app it lives in.
         split.left = homeOf(split.left);
         split.right = homeOf(split.right);
@@ -256,4 +269,4 @@ function migrate(s: Settings): Settings {
   return rest;
 }
 
-export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'livedraw', 'flipbook', 'store', 'movies', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];
+export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'draw', 'store', 'movies', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];

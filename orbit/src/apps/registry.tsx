@@ -38,6 +38,7 @@ const raw: Record<AppId, () => Promise<{ default: ComponentType<AppProps> }>> = 
   flipbook: () => import('./flipbook/FlipbookApp'),
   store: () => import('./store/StoreApp'),
   movies: () => import('./movies/MoviesApp'),
+  draw: () => import('./draw/DrawApp'),
   soreal: () => import('./soreal/SoRealApp'),
   writer: () => import('./writer/WriterApp'),
   style: () => import('./style/StyleApp'),
@@ -125,6 +126,15 @@ export const APPS: Record<AppId, AppMeta> = {
     tile: 'linear-gradient(145deg, #ff9a62, #e0457b 55%, #5b2a86)',
     glyph: '#fff4ea',
     component: lazy(loaders.make),
+  },
+  draw: {
+    id: 'draw',
+    name: 'Draw',
+    description: 'Live Draw and Flipbook: a drawing that becomes a picture under your lines, and stick-figure animation on paper notes',
+    icon: 'pencil',
+    tile: 'linear-gradient(145deg, #ffd23f, #ff8a3d 55%, #5a2d1c)',
+    glyph: '#2a1a08',
+    component: lazy(loaders.draw),
   },
   livedraw: {
     id: 'livedraw',

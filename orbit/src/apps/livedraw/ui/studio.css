@@ -132,6 +132,11 @@
 .ldx-maker-tabs { padding: 0; }
 .ldx-maker-body { display: grid; gap: 2px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
 .ldx-maker-go { padding-top: 6px; border-top: 1px solid var(--ldx-hair); }
+/* A phone held sideways: too short for the settings to scroll on their own, so the whole maker scrolls. */
+@media (max-height: 520px) {
+  .ldx-maker { grid-template-rows: none; overflow-y: auto; overscroll-behavior: contain; }
+  .ldx-maker-body { overflow: visible; }
+}
 .ldx-dyn { display: grid; gap: 0; padding: 6px 0; border-top: 1px solid var(--ldx-hair); }
 .ldx-dyn-t { margin: 4px 0 0; font-family: var(--font-display, var(--font-ui)); font-weight: 400; font-style: italic; font-size: calc(17px * var(--text-scale, 1)); }
 .ldx-curve-wrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

@@ -57,4 +57,26 @@ describe('Style Changer inside Make', () => {
     const { useShell } = await import('../../src/state/shell');
     expect(useShell.getState().split).toMatchObject({ left: 'editor', right: 'movies' });
   });
+
+  it('Live Draw and Flipbook open Draw on their tab; Draw itself keeps the tab', async () => {
+    const { useShell } = await import('../../src/state/shell');
+    expect(useShell.getState().drawTab).toBe('livedraw');
+    useShell.getState().launch('flipbook');
+    expect(useShell.getState()).toMatchObject({ activeApp: 'draw', drawTab: 'flipbook' });
+    useShell.getState().launch('draw');
+    expect(useShell.getState().drawTab).toBe('flipbook');
+    useShell.getState().launch('livedraw');
+    expect(useShell.getState()).toMatchObject({ activeApp: 'draw', drawTab: 'livedraw' });
+    expect(useShell.getState().openApps.filter((a) => a === 'draw')).toHaveLength(1);
+    expect(useShell.getState().openApps.some((a) => a === 'livedraw' || a === 'flipbook')).toBe(false);
+  });
+
+  it('a saved split with Live Draw and Flipbook (both in Draw now) goes back to the default pair', async () => {
+    localStorage.setItem('orbit:shell:v1', JSON.stringify({ state: { split: { enabled: false, left: 'livedraw', right: 'flipbook', ratio: 0.5 } }, version: 0 }));
+    const { useShell } = await import('../../src/state/shell');
+    const { split } = useShell.getState();
+    expect(split.left).not.toBe(split.right);
+    expect([split.left, split.right]).not.toContain('livedraw');
+    expect([split.left, split.right]).not.toContain('flipbook');
+  });
 });

@@ -208,10 +208,17 @@ function Studio({
 
   // ---- layout: iPad held sideways (and desktop) gets rails; everything else a full canvas and a sheet
   const [wide, setWide] = useState(false);
+  // A phone held sideways: too short for the full canvas with the sheet under it, so rails as on iPad,
+  // with the side panel shut until asked for (open, it would leave the paper no room).
+  const [short, setShort] = useState(false);
   useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const fit = () => setWide(el.clientWidth >= 900 && el.clientWidth > el.clientHeight * 1.05);
+    const fit = () => {
+      const low = el.clientHeight < 520;
+      setWide(el.clientWidth > el.clientHeight * 1.05 && (el.clientWidth >= 900 || low));
+      setShort(low);
+    };
     fit();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
     ro?.observe(el);
@@ -220,6 +227,9 @@ function Studio({
   const [sheet, setSheet] = useState<Tab | null>(null);
   const [side, setSide] = useState<Tab>('layers');
   const [sideOpen, setSideOpen] = useState(true);
+  useEffect(() => {
+    if (short) setSideOpen(false);
+  }, [short]);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [bare, setBare] = useState(false);
   const openPanel = (t: Tab) => {
@@ -1081,7 +1091,7 @@ function Studio({
   const rootBox = rootRef.current?.getBoundingClientRect();
 
   return (
-    <div className="ldx-studio" ref={rootRef} data-wide={wide} data-mode={mode} data-living={lifeOn || undefined} data-bare={bare || undefined} data-side={wide && sideOpen ? 'open' : 'closed'} data-engine={engineKind ?? undefined}>
+    <div className="ldx-studio" ref={rootRef} data-wide={wide} data-mode={mode} data-living={lifeOn || undefined} data-bare={bare || undefined} data-side={wide && sideOpen ? 'open' : 'closed'} data-short={short || undefined} data-engine={engineKind ?? undefined}>
       <header className="ldx-top">
         <button type="button" className="ldx-pill" data-on={machineOn} onClick={() => (machineOn ? setOptionsOpen(true) : onShowCard())} aria-label={machineLine ?? 'Drawing machine'}>
           <span className="ldx-dot" aria-hidden />
