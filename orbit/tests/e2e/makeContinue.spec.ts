@@ -101,6 +101,25 @@ test('Gallery app: "Use prompt", "Make it move" and "Edit" hand a creation to Ma
   expect(errors).toEqual([]);
 });
 
+test('Gallery app: carrying on in Make while a restyle is open shows the steps, and the restyle waits underneath', async ({ page }) => {
+  await offWithGallery(page);
+  await page.route(/\/api\/styles(\?.*)?$/, (r) => r.fulfill({ json: { configured: true, presets: [], saved: [] } }));
+  const errors = await openOrbit(page);
+  const make = await openMakeApp(page);
+  await make.getByRole('button', { name: /^A restyle/ }).click();
+  await expect(make.getByTestId('style')).toBeVisible();
+
+  const gallery = await openApp(page, 'gallery');
+  await gallery.getByRole('list', { name: 'All your creations' }).getByRole('button', { name: 'Image: a red fox in snow' }).click();
+  await page.getByRole('dialog', { name: 'Picture' }).getByRole('button', { name: 'Use prompt' }).click();
+  await expect(make).toBeVisible();
+  await expect(make.locator('.mk-pane[data-step="describe"]')).toBeVisible();
+  await expectValue(make.getByRole('textbox', { name: 'Describe it' }), 'a red fox in snow');
+  await expect(make.getByTestId('style')).toBeHidden();
+  await expect(make.getByTestId('style')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test('Make: words typed on the edit step stay when you go Next and come back (plain box, as on an iPhone)', async ({ page }) => {
   await offWithGallery(page);
   // The plain box every iPhone and iPad gets (the page's root is not there yet when this runs).

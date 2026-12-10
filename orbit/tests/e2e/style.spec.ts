@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openApp, openIndex } from './helpers';
 import { mockAi } from './aiMocks';
 
 // The Style Changer: a product video (sent, filmed or from the gallery), a look (tiles, your words, a
@@ -101,6 +101,14 @@ test('Restyle a video is part of Make: Back returns to the steps, and asking for
   await page.goto('/?open=style');
   await expect(page.locator('.app-window[data-app="make"]').getByTestId('style')).toBeVisible();
   await expect(page.locator('.app-window[data-app="style"]')).toHaveCount(0);
+  // Handled once: Make closed and opened again later lands on the steps, not on the restyle.
+  const index2 = await openIndex(page);
+  await index2.getByRole('button', { name: 'Close Make' }).click();
+  await expect(page.locator('.app-window[data-app="make"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const again = await openApp(page, 'make');
+  await expect(again.getByRole('radiogroup', { name: 'What to make' })).toBeVisible();
+  await expect(again.getByTestId('style')).toHaveCount(0);
 });
 
 test('Style Changer: a video, a look from a tile, your words and a photo, saved, then restyled at its best', async ({ page }) => {

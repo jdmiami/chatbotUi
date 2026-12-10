@@ -39,15 +39,25 @@ export default function MakeApp({ isActive, placement, compact }: AppProps) {
     setRestyleOpenNow(on);
     if (on) setRestyleKept(true);
   };
-  const seenAsk = useRef(restyleAsk);
   useEffect(() => {
-    if (restyleAsk === seenAsk.current) return;
-    seenAsk.current = restyleAsk;
+    if (!restyleAsk) return;
+    // Handled: Make opened later on its own lands on the steps again.
+    useShell.setState({ restyle: 0 });
     setCloudOpen(false);
     setBatchOpen(false);
     setCharsOpen(false);
     setRestyleOpen(true);
   }, [restyleAsk]);
+  // Carrying on from the gallery ("Use prompt", "Make it move", "Edit") lands on the steps: whatever covers
+  // them steps aside (the restyle screen stays mounted underneath, so a restyle being made keeps going).
+  const makeAsk = useWorkspace((s) => (s.intent?.app === 'make' ? s.intent.seq : null));
+  useEffect(() => {
+    if (makeAsk == null) return;
+    setRestyleOpenNow(false);
+    setCloudOpen(false);
+    setBatchOpen(false);
+    setCharsOpen(false);
+  }, [makeAsk]);
   const [useCharacter, setUseCharacter] = useState<{ id: string; n: number } | null>(null);
   const [seed, setSeed] = useState<{ prompt: string; kind: CloudKind; n: number } | null>(null);
   const [moved, setMoved] = useState(0);
