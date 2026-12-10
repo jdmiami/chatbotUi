@@ -99,7 +99,7 @@ test.describe('AI app', () => {
       });
       const errors = await openOrbit(page);
       await openAi(page);
-      const win = page.locator('.app-window[data-app="ai"]');
+      const win = page.locator('.app-window[data-app="computers"] #cp-pane-ai');
       const box = win.getByRole('textbox', { name: 'Message' });
       await box.fill('hi there');
       await win.getByRole('button', { name: 'Send' }).click();
@@ -595,8 +595,8 @@ test.describe('AI app with full motion', () => {
     expect(await page.locator('.ai-msg-assistant').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('o5-depth');
     await expectNoHorizontalOverflow(page);
     // The open animation has finished: no leftover transform, the window fills the screen.
-    await expect.poll(() => page.locator('.app-window[data-app="ai"]').evaluate((el) => getComputedStyle(el).transform), { timeout: 4000 }).toBe('none');
-    expect(await page.locator('.app-window[data-app="ai"]').evaluate((el) => Math.round(el.getBoundingClientRect().left))).toBe(0);
+    await expect.poll(() => page.locator('.app-window[data-app="computers"]').evaluate((el) => getComputedStyle(el).transform), { timeout: 4000 }).toBe('none');
+    expect(await page.locator('.app-window[data-app="computers"]').evaluate((el) => Math.round(el.getBoundingClientRect().left))).toBe(0);
     await page.screenshot({ path: testInfo.outputPath('ai-chat-full-motion.png') });
 
     // Make: pictures start undeveloped and sharpen once loaded; tiles bounce in.

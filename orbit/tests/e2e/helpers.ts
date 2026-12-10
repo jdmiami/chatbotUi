@@ -38,7 +38,13 @@ export const isTablet = (testInfo: TestInfo) => testInfo.project.name.startsWith
 
 /** The Index's title for each app (Orbit 0.5's contents page, shell/o5/IndexMenu.tsx). */
 const INDEX_TITLES = {
-  ai: 'Talk',
+  computers: 'Computers',
+  // Tabs of Computers (openApp opens Computers on them).
+  ai: 'Computers',
+  playground: 'Computers',
+  vscode: 'Computers',
+  desktop: 'Computers',
+  windows: 'Computers',
   make: 'Make',
   gallery: 'Gallery',
   draw: 'Draw',
@@ -54,10 +60,6 @@ const INDEX_TITLES = {
   editor: 'Code',
   terminal: 'Terminal',
   agent: 'Antigravity',
-  playground: 'Playground',
-  vscode: 'VS Code',
-  desktop: 'Linux desktop',
-  windows: 'Windows PC',
   stats: 'Stats',
   settings: 'Settings',
 } as const;
@@ -80,6 +82,8 @@ const MOVIE_TABS = { soreal: 'soReal', lab: 'Lab', writer: 'Writer' } as const;
 type MoviesTab = keyof typeof MOVIE_TABS;
 const DRAW_TABS = { livedraw: 'Live Draw', flipbook: 'Flipbook' } as const;
 type DrawTab = keyof typeof DRAW_TABS;
+const COMPUTER_TABS = { ai: 'Talk', playground: 'Playground', vscode: 'VS Code', desktop: 'Linux', windows: 'Windows' } as const;
+type ComputersTab = keyof typeof COMPUTER_TABS;
 
 /** A Movies tab (soReal, the Lab or the Writer): the part of the Movies window that holds it. */
 export function moviesTab(page: Page, tab: MoviesTab) {
@@ -91,9 +95,22 @@ export function drawTab(page: Page, tab: DrawTab) {
   return page.locator(`.app-window[data-app="draw"] #dr-pane-${tab}`);
 }
 
+/** A Computers tab (Talk, Playground, VS Code, Linux or Windows): the part of the Computers window that holds it. */
+export function computersTab(page: Page, tab: ComputersTab) {
+  return page.locator(`.app-window[data-app="computers"] #cp-pane-${tab}`);
+}
+
 /** Open an app from the Index (or leave it as it is if it is already on screen). soReal, the Lab and
- * the Writer open Movies on their tab; Live Draw and Flipbook open Draw on theirs. */
+ * the Writer open Movies on their tab; Live Draw and Flipbook open Draw on theirs; Talk and the
+ * machine pages open Computers on theirs. */
 export async function openApp(page: Page, id: OrbitApp) {
+  if (id in COMPUTER_TABS) {
+    const computers = await openApp(page, 'computers');
+    await computers.getByRole('tab', { name: COMPUTER_TABS[id as ComputersTab], exact: true }).click();
+    const pane = computersTab(page, id as ComputersTab);
+    await expect(pane).toBeVisible();
+    return pane;
+  }
   if (id in MOVIE_TABS) {
     const movies = await openApp(page, 'movies');
     await movies.getByRole('tab', { name: MOVIE_TABS[id as MoviesTab] }).click();

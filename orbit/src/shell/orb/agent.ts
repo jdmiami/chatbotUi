@@ -50,6 +50,7 @@ export const APP_WORDS: [RegExp, AppId][] = [
   [/\b(live ?draw|drawing|sketch(ing)?)\b/, 'livedraw'],
   [/^draw$|\bdraw (app|room|tabs?)\b/, 'draw'],
   [/\b(images?|pictures?|photos?|videos?|make|create|draw|gallery)\b/, 'make'],
+  [/\bcomputers?\b/, 'computers'],
   [/\b(ai|chat|talk|assistant)\b/, 'ai'],
 ];
 

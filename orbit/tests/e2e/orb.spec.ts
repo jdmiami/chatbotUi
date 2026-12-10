@@ -197,7 +197,7 @@ test.describe('the orb', () => {
     await expect(found).toContainText('Paris trip plan');
     await expect(found).not.toContainText('Groceries');
     await found.getByRole('button', { name: /Paris trip plan/ }).click();
-    const win = page.locator('.app-window[data-app="ai"]');
+    const win = page.locator('.app-window[data-app="computers"] #cp-pane-ai');
     await expect(win).toBeVisible();
     await expect(win).toContainText('Montmartre');
 
@@ -316,7 +316,7 @@ test.describe('the orb', () => {
     await mockAi(page, 'off');
     const { errors } = await openWithOrb(page);
     await openApp(page, 'ai');
-    const win = page.locator('.app-window[data-app="ai"]');
+    const win = page.locator('.app-window[data-app="computers"] #cp-pane-ai');
     const banner = win.locator('.ai-banner');
     await expect(banner).toBeVisible();
     const box = win.getByRole('textbox', { name: 'Message' });
@@ -358,7 +358,7 @@ test.describe('the orb', () => {
     await mockAi(page, 'off');
     const { errors } = await openWithOrb(page);
     await openApp(page, 'ai');
-    const box = page.locator('.app-window[data-app="ai"]').getByRole('textbox', { name: 'Message' });
+    const box = page.locator('.app-window[data-app="computers"] #cp-pane-ai').getByRole('textbox', { name: 'Message' });
     await expect(box).toBeVisible();
     await settled(page);
     // Every frame: where the orb is and how wide.
@@ -443,7 +443,7 @@ test.describe('the orb', () => {
     await mockAi(page, 'off');
     const { errors } = await openWithOrb(page);
     await openApp(page, 'ai');
-    const spot = page.locator('.app-window[data-app="ai"] .ai-hello-spot');
+    const spot = page.locator('.app-window[data-app="computers"] #cp-pane-ai .ai-hello-spot');
     await expect(spot).toBeVisible();
     // Only one orb on the screen: the orb itself.
     await expect(page.locator('.ai-orb')).toHaveCount(1);
@@ -511,7 +511,7 @@ test.describe('the orb', () => {
     await mockAi(page, 'off');
     const { errors } = await openWithOrb(page, { orbFollow: false });
     await openApp(page, 'ai');
-    const box = page.locator('.app-window[data-app="ai"]').getByRole('textbox', { name: 'Message' });
+    const box = page.locator('.app-window[data-app="computers"] #cp-pane-ai').getByRole('textbox', { name: 'Message' });
     await box.fill('hello world');
     await box.evaluate((el) => (el as HTMLElement).blur());
     // Leaving the box brings the machine banner back after a quiet moment: let the page settle.

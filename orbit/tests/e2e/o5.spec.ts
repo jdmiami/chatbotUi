@@ -113,15 +113,16 @@ test.describe('Orbit 0.5', () => {
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
 
-    // Computers: pick Talk from its panel.
+    // Computers: its panel picks the Computers app (Talk and the machines), which opens on Talk.
     await openRoom(page, 'Computers');
-    await page.getByRole('dialog', { name: 'Computers' }).getByRole('button', { name: /^Talk/ }).click();
-    await expect(page.locator('.app-window[data-app="ai"] .ai-composer')).toBeVisible();
+    await page.getByRole('dialog', { name: 'Computers' }).getByRole('button', { name: /^Computers/ }).click();
+    await expect(page.locator('.app-window[data-app="computers"]').getByRole('tab', { name: 'Talk' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.app-window[data-app="computers"] #cp-pane-ai .ai-composer')).toBeVisible();
 
     // The Gallery is one app: it opens straight away.
     await page.getByRole('button', { name: /^Index/ }).click();
     await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Home/ }).click();
-    await expect(home.getByRole('button', { name: 'Back to Talk' })).toBeVisible();
+    await expect(home.getByRole('button', { name: 'Back to Computers' })).toBeVisible();
     await openRoom(page, 'Gallery');
     await expect(page.locator('.app-window[data-app="gallery"]')).toBeVisible();
     expect(errors).toEqual([]);

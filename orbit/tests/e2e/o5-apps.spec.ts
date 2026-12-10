@@ -98,36 +98,41 @@ test.describe('Orbit 0.5: the other apps', () => {
     expect(errors).toEqual([]);
   });
 
-  test('everything is an app: Playground, VS Code and the desktops open on their own page, each with its icon', async ({ page }) => {
+  test('Talk and the machines are tabs of Computers: Playground, VS Code and Windows each show their page and icon', async ({ page }) => {
     await page.route('**/api/status', (route) =>
       route.fulfill({ json: { machines: [{ id: 'ai', state: 'off', costPerHour: 0.44 }, { id: 'linux', state: 'on', costPerHour: 0.08 }], desktops: ['linux'] } }),
     );
-    const { errors } = await openO5(page, /^\d+ Playground /, 'playground');
-    const index = async () => {
-      await page.getByRole('button', { name: /^Index/ }).click();
-      return page.getByRole('dialog', { name: 'Index' }).locator('.o5-index-list');
-    };
-    const pg = page.locator('.app-window[data-app="playground"]');
+    const { errors, win: computers } = await openO5(page, /^\d+ Computers /, 'computers');
+    const tab = (name: string) => computers.getByRole('tab', { name, exact: true });
+    await expect(tab('Talk')).toHaveAttribute('aria-selected', 'true');
+    await tab('Playground').click();
+    const pg = page.locator('.app-window[data-app="computers"] #cp-pane-playground');
     await expect(pg.getByRole('heading', { name: 'Playground' })).toBeVisible();
     await expect(pg.locator('svg.app-art[data-app="playground"]')).toBeVisible();
     await expect(pg).toContainText('AI machine');
     await expect(pg).toContainText('Resting');
     await expect(pg.getByRole('link', { name: 'In a new tab' })).toHaveAttribute('href', '/ai');
 
-    // The Index lists every app with its drawing.
-    const list = await index();
-    for (const id of ['ai', 'movies', 'draw', 'editor', 'terminal', 'agent', 'playground', 'vscode', 'desktop', 'windows', 'simple', 'settings']) {
+    // The Index lists every app with its drawing, and Computers once (not Talk and the machines).
+    await page.getByRole('button', { name: /^Index/ }).click();
+    const list = page.getByRole('dialog', { name: 'Index' }).locator('.o5-index-list');
+    for (const id of ['computers', 'movies', 'draw', 'editor', 'terminal', 'agent', 'simple', 'settings']) {
       await expect(list.locator(`svg.app-art[data-app="${id}"]`)).toHaveCount(1);
     }
-    await list.getByRole('button', { name: /^\d+ VS Code / }).click();
-    const vs = page.locator('.app-window[data-app="vscode"]');
+    for (const id of ['ai', 'playground', 'vscode', 'desktop', 'windows']) {
+      await expect(list.locator(`svg.app-art[data-app="${id}"]`)).toHaveCount(0);
+    }
+    await page.getByRole('button', { name: 'Close the index' }).click();
+
+    await tab('VS Code').click();
+    const vs = page.locator('.app-window[data-app="computers"] #cp-pane-vscode');
     await expect(vs.getByRole('heading', { name: 'VS Code' })).toBeVisible();
     await expect(vs).toContainText('On · $0.08/h');
     await expect(vs.getByRole('link', { name: 'In a new tab' })).toHaveAttribute('href', '/code');
 
     // Windows isn't set up here: it says so, and won't try to open.
-    await (await index()).getByRole('button', { name: /^\d+ Windows PC / }).click();
-    const win = page.locator('.app-window[data-app="windows"]');
+    await tab('Windows').click();
+    const win = page.locator('.app-window[data-app="computers"] #cp-pane-windows');
     await expect(win).toContainText('Not set up yet');
     await expect(win.getByRole('button', { name: /Open Windows PC/ })).toBeDisabled();
     await expectNoHorizontalOverflow(page);

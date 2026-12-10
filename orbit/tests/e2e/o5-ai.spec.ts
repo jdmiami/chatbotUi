@@ -13,8 +13,8 @@ async function openO5Ai(page: Page) {
   });
   await page.goto('/');
   await page.getByRole('button', { name: /^Index/ }).click();
-  await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Talk/ }).click();
-  await expect(page.locator('.app-window[data-app="ai"] .o5-ai-bar')).toBeVisible();
+  await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Computers/ }).click();
+  await expect(page.locator('.app-window[data-app="computers"] #cp-pane-ai .o5-ai-bar')).toBeVisible();
   return errors;
 }
 
@@ -26,7 +26,7 @@ async function openO5Make(page: Page) {
   return win;
 }
 
-async function expectTappable(page: Page, app = 'ai') {
+async function expectTappable(page: Page, app = 'computers') {
   const boxes = await page.locator(`.app-window[data-app="${app}"] button:visible`).evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect();
@@ -40,7 +40,7 @@ test.describe('Orbit 0.5: AI', () => {
   test('talk: no header or tabs, the orb holds the menu, tools fold behind one +', async ({ page }) => {
     await mockAi(page, 'on');
     const errors = await openO5Ai(page);
-    const win = page.locator('.app-window[data-app="ai"]');
+    const win = page.locator('.app-window[data-app="computers"] #cp-pane-ai');
     await expect(win.locator('.app-header')).toHaveCount(0);
     // Talk only: Make is its own app now.
     await expect(win.locator('.o5-ai-title')).toHaveText('Talk');
@@ -68,7 +68,7 @@ test.describe('Orbit 0.5: AI', () => {
   test('a conversation: actions only on the latest answer, others when tapped; the keyboard leaves only the conversation', async ({ page }) => {
     await mockAi(page, 'on');
     await openO5Ai(page);
-    const win = page.locator('.app-window[data-app="ai"]');
+    const win = page.locator('.app-window[data-app="computers"] #cp-pane-ai');
     await win.getByRole('textbox', { name: 'Message' }).fill('Hello there');
     await win.getByRole('button', { name: 'Send' }).click();
     await expect(win.locator('.ai-msg-assistant').last()).toContainText('Done.');
@@ -254,8 +254,8 @@ test.describe('Orbit 0.5: the Store from everywhere', () => {
 
     // And from the AI's own menu.
     await page.getByRole('button', { name: /^Index/ }).click();
-    await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Talk/ }).click();
-    await page.locator('.app-window[data-app="ai"]').getByRole('button', { name: /^Your AI:/ }).click();
+    await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Computers/ }).click();
+    await page.locator('.app-window[data-app="computers"] #cp-pane-ai').getByRole('button', { name: /^Your AI:/ }).click();
     await page.getByRole('dialog', { name: 'Your AI' }).getByRole('button', { name: /^Store/ }).click();
     await expect(store.getByRole('tab', { name: 'Chat' })).toHaveAttribute('aria-selected', 'true');
     expect(errors).toEqual([]);

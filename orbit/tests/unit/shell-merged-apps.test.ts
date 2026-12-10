@@ -79,4 +79,22 @@ describe('Style Changer inside Make', () => {
     expect([split.left, split.right]).not.toContain('livedraw');
     expect([split.left, split.right]).not.toContain('flipbook');
   });
+
+  it('Talk and the machine pages open Computers on their tab; Computers opens on Talk', async () => {
+    const { useShell } = await import('../../src/state/shell');
+    expect(useShell.getState().computersTab).toBe('ai');
+    useShell.getState().launch('windows');
+    expect(useShell.getState()).toMatchObject({ activeApp: 'computers', computersTab: 'windows' });
+    useShell.getState().launch('computers');
+    expect(useShell.getState().computersTab).toBe('windows');
+    useShell.getState().launch('ai');
+    expect(useShell.getState()).toMatchObject({ activeApp: 'computers', computersTab: 'ai' });
+    expect(useShell.getState().openApps).toEqual(['computers']);
+  });
+
+  it('a saved split with Talk shows Computers', async () => {
+    localStorage.setItem('orbit:shell:v1', JSON.stringify({ state: { split: { enabled: false, left: 'ai', right: 'editor', ratio: 0.5 } }, version: 0 }));
+    const { useShell } = await import('../../src/state/shell');
+    expect(useShell.getState().split).toMatchObject({ left: 'computers', right: 'editor' });
+  });
 });
