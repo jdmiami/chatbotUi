@@ -21,7 +21,7 @@ export interface Room {
 }
 
 export const ROOMS: Room[] = [
-  { k: 'make', name: 'Make', line: 'Pictures, videos and restyles', col: '#ff3ea5', apps: ['make', 'style'] },
+  { k: 'make', name: 'Make', line: 'Pictures, videos and restyles', col: '#ff3ea5', apps: ['make'] },
   { k: 'movies', name: 'Movies', line: 'soReal and the Lab, with the Writer', col: '#a77bff', frames: 3, apps: ['soreal', 'lab', 'writer'] },
   { k: 'draw', name: 'Draw', line: 'Live Draw and Flipbook', col: '#ffd23f', apps: ['livedraw', 'flipbook'] },
   { k: 'gallery', name: 'Gallery', line: 'Everything you have made', col: '#ffb347', apps: ['gallery'] },

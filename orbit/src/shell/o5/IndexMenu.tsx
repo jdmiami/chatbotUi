@@ -8,7 +8,7 @@ import { AppArt } from '../../ui/AppArt';
 
 export const ENTRIES: { id: AppId; title: string; line: string }[] = [
   { id: 'ai', title: 'Talk', line: 'Your own models' },
-  { id: 'make', title: 'Make', line: 'Pictures and videos' },
+  { id: 'make', title: 'Make', line: 'Pictures, videos and restyles' },
   { id: 'gallery', title: 'Gallery', line: 'Everything you have made' },
   { id: 'livedraw', title: 'Live Draw', line: 'Draw, and watch it become a picture' },
   { id: 'flipbook', title: 'Flipbook', line: 'Stick-figure animation on paper notes' },
@@ -16,7 +16,6 @@ export const ENTRIES: { id: AppId; title: string; line: string }[] = [
   { id: 'soreal', title: 'soReal', line: 'A movie from one idea' },
   { id: 'lab', title: 'Lab', line: 'Comedy or spicy, made while the machine is on' },
   { id: 'writer', title: 'Writer', line: 'Your words, in every prompt it writes' },
-  { id: 'style', title: 'Style Changer', line: 'Your product video, in a new look' },
   { id: 'simple', title: 'Simple', line: 'The light page, in a window' },
   { id: 'editor', title: 'Code', line: 'Your projects' },
   { id: 'terminal', title: 'Terminal', line: 'A shell that stays open' },
