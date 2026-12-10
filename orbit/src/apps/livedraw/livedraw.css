@@ -24,9 +24,10 @@
 /* A tab of Draw: Draw's bar is the running head, so there is nothing to leave room for above. */
 :root .tb-pane .ldx-root,
 :root[data-skin] .tb-pane .ldx-root { --ldx-top-pad: 4px; }
-/* A phone held sideways: one narrow column of tools, and the side panel narrower when it is open. */
-.ldx-studio[data-wide='true'][data-short] { grid-template-columns: 64px minmax(0, 1fr) min(344px, 46vw); }
-.ldx-studio[data-wide='true'][data-short][data-side='closed'] { grid-template-columns: 64px minmax(0, 1fr) 0; }
+/* A phone held sideways: the tool rail just wide enough for its two columns (and clear of the notch),
+   and the side panel narrower when it is open. The paper is held back by the height, not the width. */
+.ldx-studio[data-wide='true'][data-short] { grid-template-columns: calc(var(--safe-left) + 100px) minmax(0, 1fr) min(344px, 46vw); }
+.ldx-studio[data-wide='true'][data-short][data-side='closed'] { grid-template-columns: calc(var(--safe-left) + 100px) minmax(0, 1fr) 0; }
 .ldx-studio[data-short] .ldx-rail { padding-left: calc(var(--safe-left) + 4px); padding-right: 4px; }
 .ldx-root button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 .ldx-root :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -415,5 +416,4 @@ img.ldx-layer { object-fit: cover; }
 .ldx-finished img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 
 :root[data-motion='off'] .ldx-root * { transition: none !important; }
-/* The narrow column has no room for the brush's name (it is on the brush button's label). */
-.ldx-studio[data-short] .ldx-rail-brush { display: none; }
+.ldx-studio[data-short] .ldx-rail-brush { width: 92px; }

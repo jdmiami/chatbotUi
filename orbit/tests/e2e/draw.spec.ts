@@ -20,6 +20,18 @@ test('Draw: two tabs that keep their place, the Index lists it once, and old lin
   const tabs = draw.getByRole('tablist', { name: 'Draw' });
   await expect(tabs.getByRole('tab', { name: 'Live Draw' })).toHaveAttribute('aria-selected', 'true');
   await expect(drawTab(page, 'livedraw').locator('.ldx-root')).toBeVisible();
+  // Where Live Draw has a tool rail (held sideways), every tool on it is in full view, none cut off.
+  const rail = drawTab(page, 'livedraw').locator('.ldx-rail');
+  if (await rail.count()) {
+    const cut = await rail.evaluate((r) => {
+      const box = r.getBoundingClientRect();
+      return [...r.querySelectorAll('button')].filter((b) => {
+        const e = b.getBoundingClientRect();
+        return e.left < box.left - 0.5 || e.right > box.right + 0.5;
+      }).length;
+    });
+    expect(cut).toBe(0);
+  }
   // Mark what is on screen: after a look at Flipbook it is the same Live Draw, not a fresh one.
   await drawTab(page, 'livedraw').locator('.ldx-root').evaluate((el) => (el.dataset.seen = 'yes'));
 
