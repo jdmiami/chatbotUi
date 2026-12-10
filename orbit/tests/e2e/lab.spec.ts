@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openApp } from './helpers';
 import { mockAi } from './aiMocks';
 
 // The Lab: a prompt multiplier. The writer studies your own Make prompts and writes new ones in your
@@ -32,9 +32,7 @@ async function openLab(page: import('@playwright/test').Page) {
       localStorage.setItem('orbit:shell:v1', JSON.stringify({ state: { settings: { orb: false, motion: 'reduce', motionPicked: true, introSeen: true } }, version: 0 }));
   });
   await page.goto('/');
-  await page.getByRole('button', { name: /^Index/ }).click();
-  await page.getByRole('dialog', { name: 'Index' }).locator('.o5-index-list').getByRole('button', { name: /Lab/ }).click();
-  return page.locator('.app-window[data-app="lab"]').getByRole('region', { name: 'Lab' });
+  return (await openApp(page, 'lab')).getByRole('region', { name: 'Lab' });
 }
 
 test('the Lab shows what it is making, the prompts it wrote in your style, and what it made', async ({ page }) => {

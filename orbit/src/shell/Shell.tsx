@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { GpuChooserHost } from '../ui/GpuChooser';
-import { APP_ORDER, useShell, type AppId } from '../state/shell';
+import { APP_ORDER, homeOf, useShell, type AppId } from '../state/shell';
 import { useLayout } from '../state/viewport';
 import { useVisualViewport } from '../hooks/useVisualViewport';
 import { useApplySettings } from '../hooks/useApplySettings';
@@ -68,8 +68,8 @@ function useOpenFromLink() {
     try {
       const url = new URL(location.href);
       const app = url.searchParams.get('open') as AppId | null;
-      // (?open=style still works: the Style Changer is part of Make, and launching it opens it there.)
-      if (!app || !(APP_ORDER.includes(app) || app === 'style')) return;
+      // Old links still work: ?open=style opens Make, ?open=soreal, lab or writer open Movies on that tab.
+      if (!app || !APP_ORDER.includes(homeOf(app))) return;
       useShell.getState().launch(app);
       url.searchParams.delete('open');
       history.replaceState(history.state, '', url.pathname + url.search + url.hash);

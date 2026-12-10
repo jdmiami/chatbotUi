@@ -14,6 +14,7 @@ export type ArtId =
   | 'livedraw'
   | 'flipbook'
   | 'store'
+  | 'movies'
   | 'soreal'
   | 'lab'
   | 'writer'
@@ -36,6 +37,7 @@ const TILES: Record<ArtId, [string, string, string?]> = {
   livedraw: ['#3b2a6e', '#7b3fd1', '#ff6fae'],
   flipbook: ['#f3d36b', '#e0873a', '#5a2d1c'],
   store: ['#f5c16c', '#d9663a', '#6d2a5c'],
+  movies: ['#a77bff', '#c2185b', '#2a0a4a'],
   soreal: ['#ff6a6a', '#c2185b', '#4a148c'],
   lab: ['#ffd36b', '#ff7a59', '#8a2be2'],
   writer: ['#f2c14e', '#7a4a24'],
@@ -200,6 +202,8 @@ function Glyph({ id, uid }: { id: ArtId; uid: string }) {
           <path d="M78 66l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#ffe2f1" />
         </g>
       );
+    // Movies is soReal's film frame, in the Movies room's violet.
+    case 'movies':
     case 'soreal':
       return (
         <g>

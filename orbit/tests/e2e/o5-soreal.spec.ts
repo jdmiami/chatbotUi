@@ -14,14 +14,14 @@ async function openO5SoReal(page: Page, { orb = false } = {}) {
   }, orb);
   await page.goto('/');
   await page.getByRole('button', { name: /^Index/ }).click();
-  await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /soReal/ }).click();
-  const win = page.locator('.app-window[data-app="soreal"]');
+  await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Movies/ }).click();
+  const win = page.locator('.app-window[data-app="movies"] #mv-pane-soreal');
   await expect(win.getByRole('heading', { name: 'What’s your movie about?' })).toBeVisible();
   return { errors, win };
 }
 
 async function expectTappable(page: Page) {
-  const boxes = await page.locator('.app-window[data-app="soreal"] button:visible').evaluateAll((els) =>
+  const boxes = await page.locator('.app-window[data-app="movies"] #mv-pane-soreal button:visible').evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect();
       return { name: el.getAttribute('aria-label') || el.textContent?.trim() || '?', w: r.width, h: r.height };

@@ -44,8 +44,11 @@ const INDEX_TITLES = {
   livedraw: 'Live Draw',
   flipbook: 'Flipbook',
   store: 'Store',
-  soreal: 'soReal',
-  lab: 'Lab',
+  movies: 'Movies',
+  // Tabs of Movies (openApp opens Movies on them).
+  soreal: 'Movies',
+  lab: 'Movies',
+  writer: 'Movies',
   editor: 'Code',
   terminal: 'Terminal',
   agent: 'Antigravity',
@@ -71,8 +74,24 @@ export async function openIndex(page: Page) {
   return index;
 }
 
-/** Open an app from the Index (or leave it as it is if it is already on screen). */
+const MOVIE_TABS = { soreal: 'soReal', lab: 'Lab', writer: 'Writer' } as const;
+type MoviesTab = keyof typeof MOVIE_TABS;
+
+/** A Movies tab (soReal, the Lab or the Writer): the part of the Movies window that holds it. */
+export function moviesTab(page: Page, tab: MoviesTab) {
+  return page.locator(`.app-window[data-app="movies"] #mv-pane-${tab}`);
+}
+
+/** Open an app from the Index (or leave it as it is if it is already on screen). soReal, the Lab and
+ * the Writer open Movies on their tab. */
 export async function openApp(page: Page, id: OrbitApp) {
+  if (id in MOVIE_TABS) {
+    const movies = await openApp(page, 'movies');
+    await movies.getByRole('tab', { name: MOVIE_TABS[id as MoviesTab] }).click();
+    const pane = moviesTab(page, id as MoviesTab);
+    await expect(pane).toBeVisible();
+    return pane;
+  }
   const win = page.locator(`.app-window[data-app="${id}"]`);
   // On screen = placed full (or in split view); a window still fading out after another app took over is not.
   if ((await win.count()) && /^(full|split)/.test((await win.getAttribute('data-placement')) ?? '')) return win;

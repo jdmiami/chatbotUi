@@ -1,6 +1,7 @@
 /**
- * The Style Changer is part of Make: asking for it opens Make (and its restyle screen), and a split
- * saved with it shows Make instead of a window that is no longer on the menu.
+ * Apps that live inside another one: the Style Changer in Make (asking for it opens Make on its restyle
+ * screen), and soReal, the Lab and the Writer in Movies (asking for one opens Movies on that tab). A
+ * split saved with one shows the app it lives in instead of a window that is no longer on the menu.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,5 +37,24 @@ describe('Style Changer inside Make', () => {
     const { split } = useShell.getState();
     expect(split.left).not.toBe(split.right);
     expect([split.left, split.right]).not.toContain('style');
+  });
+
+  it('soReal, the Lab and the Writer open Movies on their tab; Movies itself keeps the tab', async () => {
+    const { useShell } = await import('../../src/state/shell');
+    expect(useShell.getState().moviesTab).toBe('soreal');
+    useShell.getState().launch('lab');
+    expect(useShell.getState()).toMatchObject({ activeApp: 'movies', moviesTab: 'lab' });
+    useShell.getState().launch('writer');
+    expect(useShell.getState()).toMatchObject({ activeApp: 'movies', moviesTab: 'writer' });
+    useShell.getState().launch('movies');
+    expect(useShell.getState().moviesTab).toBe('writer');
+    expect(useShell.getState().openApps.filter((a) => a === 'movies')).toHaveLength(1);
+    expect(useShell.getState().openApps.some((a) => a === 'soreal' || a === 'lab' || a === 'writer')).toBe(false);
+  });
+
+  it('a saved split with soReal or the Writer shows Movies', async () => {
+    localStorage.setItem('orbit:shell:v1', JSON.stringify({ state: { split: { enabled: false, left: 'editor', right: 'writer', ratio: 0.5 } }, version: 0 }));
+    const { useShell } = await import('../../src/state/shell');
+    expect(useShell.getState().split).toMatchObject({ left: 'editor', right: 'movies' });
   });
 });

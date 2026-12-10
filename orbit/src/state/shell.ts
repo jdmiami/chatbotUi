@@ -10,9 +10,11 @@ export type AppId =
   | 'livedraw'
   | 'flipbook'
   | 'store'
+  // Movies: soReal, the Lab and the Lab's Writer, as tabs of one app.
+  | 'movies'
+  // The three Movies tabs. Asking for one opens Movies on it (see launch).
   | 'soreal'
   | 'lab'
-  // The Lab's prompt writer, on its own page.
   | 'writer'
   // The Style Changer: a product video in a new look.
   | 'style'
@@ -26,6 +28,21 @@ export type AppId =
   | 'vscode'
   | 'desktop'
   | 'windows';
+/** The tabs of Movies, in order. */
+export const MOVIE_TABS = ['soreal', 'lab', 'writer'] as const;
+export type MoviesTab = (typeof MOVIE_TABS)[number];
+const isMoviesTab = (a: string): a is MoviesTab => (MOVIE_TABS as readonly string[]).includes(a);
+
+/**
+ * Apps that live inside another one now: the Style Changer in Make, soReal, the Lab and the Writer in
+ * Movies. Asking for one opens the app it lives in.
+ */
+export function homeOf(app: AppId): AppId {
+  if (app === 'style') return 'make';
+  if (isMoviesTab(app)) return 'movies';
+  return app;
+}
+
 export type Overlay = null | 'switcher' | 'control-center' | 'index';
 export type ThemePref = 'system' | 'dark' | 'light';
 export type AccentId = 'indigo' | 'teal' | 'amber' | 'rose' | 'sky';
@@ -104,8 +121,13 @@ interface ShellState {
   toasts: { id: number; text: string; tone: 'info' | 'error' | 'success' }[];
   /** Goes up each time the Style Changer is asked for: Make opens its "Restyle a video" screen. */
   restyle: number;
+  /** The Movies tab on show. Not persisted: Movies opens on soReal unless a tab is asked for. */
+  moviesTab: MoviesTab;
 
-  /** Open an app. The Style Changer is part of Make now: asking for it opens Make on "Restyle a video". */
+  /**
+   * Open an app. The Style Changer is part of Make now: asking for it opens Make on "Restyle a video".
+   * soReal, the Lab and the Writer are tabs of Movies: asking for one opens Movies on that tab.
+   */
   launch(app: AppId): void;
   goHome(): void;
   closeApp(app: AppId): void;
@@ -148,10 +170,12 @@ export const useShell = create<ShellState>()(
       settings: DEFAULT_SETTINGS,
       toasts: [],
       restyle: 0,
+      moviesTab: 'soreal',
 
       launch(asked) {
-        const app: AppId = asked === 'style' ? 'make' : asked;
+        const app = homeOf(asked);
         if (asked === 'style') set({ restyle: get().restyle + 1 });
+        if (isMoviesTab(asked)) set({ moviesTab: asked });
         const { openApps, split } = get();
         // Launching an app that isn't part of the split leaves split view (it stays enabled for later).
         const inSplit = split.enabled && (app === split.left || app === split.right);
@@ -210,9 +234,10 @@ export const useShell = create<ShellState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ShellState>;
         const split = { ...DEFAULT_SPLIT, ...(p.split ?? {}), enabled: false };
-        // The Style Changer is part of Make now: a split saved with it shows Make there instead.
-        if (split.left === 'style') split.left = 'make';
-        if (split.right === 'style') split.right = 'make';
+        // Apps that live inside another one now (the Style Changer, soReal, the Lab, the Writer): a split
+        // saved with one shows the app it lives in.
+        split.left = homeOf(split.left);
+        split.right = homeOf(split.right);
         if (split.left === split.right) Object.assign(split, { left: DEFAULT_SPLIT.left, right: DEFAULT_SPLIT.right });
         return {
           ...current,
@@ -231,4 +256,4 @@ function migrate(s: Settings): Settings {
   return rest;
 }
 
-export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'livedraw', 'flipbook', 'store', 'soreal', 'lab', 'writer', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];
+export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'livedraw', 'flipbook', 'store', 'movies', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];

@@ -14,7 +14,7 @@ async function openSoReal(page: Page) {
 }
 
 async function expectTappable(page: Page, min = 44) {
-  const boxes = await page.locator('.app-window[data-app="soreal"] button:visible').evaluateAll((els) =>
+  const boxes = await page.locator('.app-window[data-app="movies"] #mv-pane-soreal button:visible').evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect();
       return { name: el.getAttribute('aria-label') || el.textContent?.trim() || '?', x: r.x, right: r.right, w: r.width, h: r.height };
