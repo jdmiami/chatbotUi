@@ -41,8 +41,10 @@ const INDEX_TITLES = {
   ai: 'Talk',
   make: 'Make',
   gallery: 'Gallery',
-  livedraw: 'Live Draw',
-  flipbook: 'Flipbook',
+  draw: 'Draw',
+  // Tabs of Draw (openApp opens Draw on them).
+  livedraw: 'Draw',
+  flipbook: 'Draw',
   store: 'Store',
   movies: 'Movies',
   // Tabs of Movies (openApp opens Movies on them).
@@ -76,19 +78,33 @@ export async function openIndex(page: Page) {
 
 const MOVIE_TABS = { soreal: 'soReal', lab: 'Lab', writer: 'Writer' } as const;
 type MoviesTab = keyof typeof MOVIE_TABS;
+const DRAW_TABS = { livedraw: 'Live Draw', flipbook: 'Flipbook' } as const;
+type DrawTab = keyof typeof DRAW_TABS;
 
 /** A Movies tab (soReal, the Lab or the Writer): the part of the Movies window that holds it. */
 export function moviesTab(page: Page, tab: MoviesTab) {
   return page.locator(`.app-window[data-app="movies"] #mv-pane-${tab}`);
 }
 
+/** A Draw tab (Live Draw or Flipbook): the part of the Draw window that holds it. */
+export function drawTab(page: Page, tab: DrawTab) {
+  return page.locator(`.app-window[data-app="draw"] #dr-pane-${tab}`);
+}
+
 /** Open an app from the Index (or leave it as it is if it is already on screen). soReal, the Lab and
- * the Writer open Movies on their tab. */
+ * the Writer open Movies on their tab; Live Draw and Flipbook open Draw on theirs. */
 export async function openApp(page: Page, id: OrbitApp) {
   if (id in MOVIE_TABS) {
     const movies = await openApp(page, 'movies');
     await movies.getByRole('tab', { name: MOVIE_TABS[id as MoviesTab] }).click();
     const pane = moviesTab(page, id as MoviesTab);
+    await expect(pane).toBeVisible();
+    return pane;
+  }
+  if (id in DRAW_TABS) {
+    const draw = await openApp(page, 'draw');
+    await draw.getByRole('tab', { name: DRAW_TABS[id as DrawTab] }).click();
+    const pane = drawTab(page, id as DrawTab);
     await expect(pane).toBeVisible();
     return pane;
   }

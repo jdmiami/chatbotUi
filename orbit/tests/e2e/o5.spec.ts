@@ -88,24 +88,30 @@ test.describe('Orbit 0.5', () => {
     await expect(home.locator('.o6-name')).toHaveText('Settings');
     await page.keyboard.press('ArrowRight');
 
-    // Draw holds two apps: a panel to pick from; Escape closes it.
+    // Draw is one app now (Live Draw and Flipbook are its tabs): it opens straight away.
     await home.getByRole('button', { name: 'Turn right' }).click();
     await home.getByRole('button', { name: 'Turn right' }).click();
     await expect(home.locator('.o6-name')).toHaveText('Draw');
     await home.getByRole('button', { name: 'Open Draw' }).click();
-    const panel = page.getByRole('dialog', { name: 'Draw' });
-    await expect(panel.locator('.o6-app')).toHaveCount(2);
-    await expectTappable(page, '.o6-slab');
-    await expectNoHorizontalOverflow(page);
-    await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
+    const draw = page.locator('.app-window[data-app="draw"]');
+    await expect(draw.getByRole('tab', { name: 'Live Draw' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('button', { name: /^Index/ }).click();
+    await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Home/ }).click();
 
-    // Movies is one app now (soReal, the Lab and the Writer are its tabs): it opens straight away.
+    // Movies is one app too (soReal, the Lab and the Writer are its tabs).
     await openRoom(page, 'Movies');
     const movies = page.locator('.app-window[data-app="movies"]');
     await expect(movies.getByRole('tab', { name: 'soReal' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('button', { name: /^Index/ }).click();
     await page.getByRole('dialog', { name: 'Index' }).getByRole('button', { name: /Home/ }).click();
+
+    // Computers holds several apps: a panel to pick from; Escape closes it.
+    await openRoom(page, 'Computers');
+    const panel = page.getByRole('dialog', { name: 'Computers' });
+    await expectTappable(page, '.o6-slab');
+    await expectNoHorizontalOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
 
     // Computers: pick Talk from its panel.
     await openRoom(page, 'Computers');

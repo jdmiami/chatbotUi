@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readPsd } from 'ag-psd';
-import { expectNoHorizontalOverflow, expectValue } from './helpers';
+import { drawTab, expectNoHorizontalOverflow, expectValue, openApp } from './helpers';
 
 /**
  * Live Draw (its own app, Orbit 0.5): the drawing machine starts from its card, strokes go up over a
@@ -61,9 +61,7 @@ async function setUp(page: Page) {
 
 async function openLiveDraw(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /^Index/ }).click();
-  await page.getByRole('dialog', { name: 'Index' }).locator('.o5-index-list').getByRole('button', { name: /Live Draw/ }).click();
-  return page.locator('.app-window[data-app="livedraw"]');
+  return openApp(page, 'livedraw');
 }
 
 /** Open the studio with the machine left off ("Just draw for now"). */
@@ -115,8 +113,15 @@ async function fingers(paper: Locator, at: [number, number][], move: [number, nu
   );
 }
 
-/** Show a panel: the side panel's tab on an iPad held sideways, the Tools sheet's tab on a phone. */
+/** Open the side panel if it is shut (it starts shut on a phone held sideways, to leave the paper room). */
+async function showPanels(win: Locator) {
+  const show = win.getByRole('button', { name: 'Show the panels' });
+  if (await show.count()) await show.click();
+}
+
+/** Show a panel: the side panel's tab on an iPad or phone held sideways, the Tools sheet's tab on a phone. */
 async function panel(win: Locator, name: string) {
+  await showPanels(win);
   if (!(await win.locator('.ldx-side').count()) && !(await win.locator('.ldx-sheet').count())) await win.getByRole('button', { name: 'Tools', exact: true }).click();
   await win.getByRole('tab', { name, exact: true }).click();
 }
@@ -187,6 +192,7 @@ test.describe('Live Draw', () => {
     expect(String(frames[0].sketch)).toMatch(/^data:image\/png;base64,/);
     expect(frames[0].color).toBeUndefined();
 
+    await showPanels(win);
     await win.getByRole('slider', { name: /Ink/ }).first().fill('30');
     await expect(win.locator('canvas[data-layer="art"]')).toHaveCSS('opacity', '0.3');
 
@@ -234,7 +240,8 @@ test.describe('Live Draw', () => {
     await expect(make.getByRole('radio', { name: /A picture/ })).toBeVisible();
     await expect(make.getByRole('radio', { name: /Live draw|Live video/ })).toHaveCount(0);
     await make.getByRole('button', { name: /Draw it/ }).click();
-    await expect(page.locator('.app-window[data-app="livedraw"]')).toBeVisible();
+    await expect(drawTab(page, 'livedraw')).toBeVisible();
+    await expect(page.locator('.app-window[data-app="draw"]').getByRole('tab', { name: 'Live Draw' })).toHaveAttribute('aria-selected', 'true');
     expect(errors).toEqual([]);
   });
 

@@ -11,6 +11,7 @@ export type ArtId =
   | 'agent'
   | 'ai'
   | 'make'
+  | 'draw'
   | 'livedraw'
   | 'flipbook'
   | 'store'
@@ -34,6 +35,7 @@ const TILES: Record<ArtId, [string, string, string?]> = {
   agent: ['#19c3a6', '#0a4f6e'],
   ai: ['#9b6bff', '#2563eb', '#06b6d4'],
   make: ['#ff9a62', '#e0457b', '#5b2a86'],
+  draw: ['#ffd23f', '#ff8a3d', '#5a2d1c'],
   livedraw: ['#3b2a6e', '#7b3fd1', '#ff6fae'],
   flipbook: ['#f3d36b', '#e0873a', '#5a2d1c'],
   store: ['#f5c16c', '#d9663a', '#6d2a5c'],
@@ -165,6 +167,8 @@ function Glyph({ id, uid }: { id: ArtId; uid: string }) {
           <path d="M70 16l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#ffe2b8" />
         </g>
       );
+    // Draw is Flipbook's pad of notes, in the Draw room's yellow.
+    case 'draw':
     case 'flipbook':
       // A pad of square notes, the top one lifting, a stick figure mid-jump on it.
       return (

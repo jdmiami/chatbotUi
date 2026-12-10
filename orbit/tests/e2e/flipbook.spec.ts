@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, isTablet, openApp } from './helpers';
+import { drawTab, expectNoHorizontalOverflow, isTablet, openApp } from './helpers';
 
 /**
  * Flipbook, stage 1: the U of paper notes. On iPad the pen draws on the note in the middle, a finger
@@ -224,7 +224,7 @@ test.describe('Flipbook characters (stage 2) on iPad', () => {
   const joints = async (page: Page) => JSON.parse((await page.locator('.fb-ink').getAttribute('data-joints')) ?? '[]') as { id: string; x: number; y: number }[];
 
   async function makeCharacter(page: Page, name: string) {
-    const win = page.locator('.app-window[data-app="flipbook"]');
+    const win = drawTab(page, 'flipbook');
     await win.getByRole('button', { name: 'Characters' }).click();
     const sheet = page.getByRole('dialog', { name: 'Characters' });
     await sheet.getByLabel("New character's name").fill(name);

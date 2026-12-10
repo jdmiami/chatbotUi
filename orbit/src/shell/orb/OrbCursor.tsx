@@ -88,6 +88,7 @@ const APP_NAME: Record<AppId, string> = {
   flipbook: 'Flipbook',
   store: 'Store',
   movies: 'Movies',
+  draw: 'Draw',
   soreal: 'soReal',
   lab: 'Lab',
   writer: 'Writer',
