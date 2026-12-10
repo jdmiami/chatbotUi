@@ -1297,7 +1297,8 @@ export function VideoStudio() {
         // Local Wan2GP generations don't go through Muapi — skip the auth gate,
         // but refuse models the engine reported as unavailable.
         if (isLocal) {
-            if (!localAvailability.size) await refreshLocalAvailability();
+            // Always ask again: the machine may have been turned on (or off) since the last look.
+            await refreshLocalAvailability();
             const status = localAvailability.get(selectedModel);
             if (status && !status.ready) {
                 showLocalError(status.unavailableReason);

@@ -143,3 +143,17 @@ test('nothing in the top bar covers anything else, off or on, down to a 320 px p
     await noSideScroll(page);
   }
 });
+
+test('Video opened while the machine is off makes a video once it is turned on, without reloading', async ({ page }) => {
+  const fake: Fake = { state: 'off' };
+  await fakeSite(page, fake);
+  await page.goto('/open/');
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  await expect(page.getByPlaceholder(/Describe the video/)).toBeVisible();
+  await page.getByRole('button', { name: /AI machine · Off/ }).click();
+  await page.getByRole('dialog', { name: 'Choose a GPU' }).getByRole('button', { name: /Turn on/ }).click();
+  await expect(page.getByRole('button', { name: /AI machine · On/ })).toBeVisible();
+  await page.getByPlaceholder(/Describe the video/).fill('waves on a beach');
+  await page.getByRole('button', { name: /^Generate/ }).last().click();
+  await expect.poll(() => fake.job, { timeout: 10_000 }).toMatchObject({ kind: 'video', maker: 'ltx', prompt: 'waves on a beach' });
+});

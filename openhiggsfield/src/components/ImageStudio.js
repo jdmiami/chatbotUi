@@ -1200,6 +1200,8 @@ export function ImageStudio() {
         if (useLocalModel) {
             const lm = getLocalModelById(selectedLocalModel);
             if (!lm) { alert('No local model selected.'); return; }
+            // Your AI machine's picture makers work from words only (the add-a-picture button is hidden).
+            if (!prompt) { alert('Please describe the picture you want.'); return; }
 
             hero.classList.add('opacity-0', 'scale-95', '-translate-y-10', 'pointer-events-none');
             generateBtn.disabled = true;
