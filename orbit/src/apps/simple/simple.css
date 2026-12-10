@@ -6,3 +6,10 @@
 }
 .simple-title { font: 600 13px/1 var(--font-ui, system-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2, #b9b3a8); }
 .simple-frame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: #0d0c0b; }
+
+/* Open Studio's window in Orbit: a short card with the way in. */
+.ostu-root { align-items: center; justify-content: center; padding: 24px 16px; overflow-y: auto; }
+.ostu-card { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: min(100%, 420px); }
+.ostu-title { margin: 0; font: 800 28px/1.1 var(--font-ui, system-ui); color: var(--text, #f1ecff); }
+.ostu-line { margin: 0; color: var(--text-2, #b8afd9); font-size: 15px; line-height: 1.45; }
+.ostu-go { min-height: 48px; justify-content: center; }

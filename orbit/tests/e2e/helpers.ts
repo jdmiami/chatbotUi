@@ -60,6 +60,7 @@ const INDEX_TITLES = {
   editor: 'Code',
   terminal: 'Terminal',
   agent: 'Antigravity',
+  openstudio: 'Open Studio',
   stats: 'Stats',
   settings: 'Settings',
 } as const;

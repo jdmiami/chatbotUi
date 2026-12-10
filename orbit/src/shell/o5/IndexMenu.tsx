@@ -17,6 +17,7 @@ export const ENTRIES: { id: AppId; title: string; line: string }[] = [
   { id: 'terminal', title: 'Terminal', line: 'A shell that stays open' },
   { id: 'agent', title: 'Antigravity', line: 'The coding agent' },
   { id: 'simple', title: 'Simple', line: 'The light page, in a window' },
+  { id: 'openstudio', title: 'Open Studio', line: 'The open-source picture and video studio' },
   { id: 'stats', title: 'Stats', line: 'Every number, money and storage' },
   { id: 'settings', title: 'Settings', line: 'Make it yours' },
 ];

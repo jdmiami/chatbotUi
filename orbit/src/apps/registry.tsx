@@ -46,6 +46,7 @@ const raw: Record<AppId, () => Promise<{ default: ComponentType<AppProps> }>> = 
   lab: () => import('./lab/LabApp'),
   gallery: () => import('./gallery/GalleryApp'),
   simple: () => import('./simple/SimpleApp'),
+  openstudio: () => import('./simple/OpenStudioApp'),
   stats: () => import('./stats/StatsApp'),
   settings: () => import('./settings/SettingsApp'),
   playground: () => import('./portal/PortalApp').then((m) => ({ default: m.PlaygroundApp })),
@@ -235,6 +236,15 @@ export const APPS: Record<AppId, AppMeta> = {
     tile: 'linear-gradient(145deg, #8b9cff, #3b3f8f 55%, #141533)',
     glyph: '#ffffff',
     component: lazy(loaders.simple),
+  },
+  openstudio: {
+    id: 'openstudio',
+    name: 'Open Studio',
+    description: 'The open-source picture and video studio, on your AI machine',
+    icon: 'image',
+    tile: 'linear-gradient(145deg, #2de2e6, #3a2a86 55%, #0b0820)',
+    glyph: '#ffffff',
+    component: lazy(loaders.openstudio),
   },
   playground: {
     id: 'playground',

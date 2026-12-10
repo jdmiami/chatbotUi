@@ -23,6 +23,7 @@ export type ArtId =
   | 'style'
   | 'gallery'
   | 'simple'
+  | 'openstudio'
   | 'stats'
   | 'settings'
   | 'playground'
@@ -48,6 +49,7 @@ const TILES: Record<ArtId, [string, string, string?]> = {
   style: ['#ff9ad5', '#3b1f7a'],
   gallery: ['#7fd3ff', '#3a6df0', '#2b1b6e'],
   simple: ['#8b9cff', '#3b3f8f', '#141533'],
+  openstudio: ['#2de2e6', '#3a2a86', '#0b0820'],
   stats: ['#7ee0b5', '#1f8a70', '#12355b'],
   settings: ['#9aa3b6', '#454c5f'],
   playground: ['#ffb547', '#f0517a'],
@@ -148,6 +150,16 @@ function Glyph({ id, uid }: { id: ArtId; uid: string }) {
             <circle cx="56" cy="72" r="2" />
             <circle cx="62" cy="72" r="2" />
           </g>
+        </g>
+      );
+    case 'openstudio':
+      // A picture frame with a sun and a hill, and a play mark: pictures and videos, made in the open.
+      return (
+        <g>
+          <rect x="22" y="24" width="56" height="44" rx="6" fill="none" stroke={INK} strokeWidth="4" />
+          <path d="M26 64l16-16 10 10 8-8 14 14z" fill="#ff3ea5" />
+          <circle cx="64" cy="36" r="5" fill="#ffd23f" />
+          <path d="M44 74l14 8V66z" fill={INK} transform="translate(0 -2)" />
         </g>
       );
     case 'gallery':
