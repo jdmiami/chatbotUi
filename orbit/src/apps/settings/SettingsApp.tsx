@@ -581,6 +581,8 @@ function AppearanceSection() {
     >
       <div className="list">
         <ActionRow icon="sparkle" title="Switch to Simple" sub="The light look: Make, Lab, AI Center and Gallery. Remembered on this device." onClick={() => window.location.assign('/choose?ui=simple')} />
+        <ActionRow icon="image" title="Switch to Open Studio" sub="The open-source picture and video studio, on your AI machine. Remembered on this device." onClick={() => window.location.assign('/choose?ui=open')} />
+        <ActionRow icon="switcher" title="Show the start screen" sub="Choose Orbit, Simple or Open Studio each time you open the site, until you pick one again." onClick={() => window.location.assign('/choose?ui=ask')} />
         <div className="row st-row st-wrap">
           <span className="st-label">Theme</span>
           <div className="st-control">

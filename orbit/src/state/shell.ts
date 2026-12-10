@@ -30,6 +30,8 @@ export type AppId =
   | 'settings'
   // Simple (the site's light page) inside an Orbit window.
   | 'simple'
+  // Open Studio (the open-source picture and video studio at /open), opened from Orbit.
+  | 'openstudio'
   // Full-screen apps that live on the site (Orbit shows their page and opens them).
   | 'playground'
   | 'vscode'
@@ -283,4 +285,4 @@ function migrate(s: Settings): Settings {
   return rest;
 }
 
-export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'computers', 'make', 'draw', 'store', 'movies', 'gallery', 'simple', 'stats', 'settings'];
+export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'computers', 'make', 'draw', 'store', 'movies', 'gallery', 'simple', 'openstudio', 'stats', 'settings'];

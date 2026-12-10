@@ -96,6 +96,7 @@ const APP_NAME: Record<AppId, string> = {
   style: 'Style Changer',
   gallery: 'Gallery',
   simple: 'Simple',
+  openstudio: 'Open Studio',
   stats: 'Stats',
   settings: 'Settings',
   playground: 'Playground',

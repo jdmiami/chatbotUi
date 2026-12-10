@@ -31,7 +31,7 @@ export const ROOMS: Room[] = [
     name: 'Computers',
     line: 'Talk, code, desktops and Playground',
     col: '#7dff6a',
-    apps: ['computers', 'agent', 'editor', 'terminal', 'simple'],
+    apps: ['computers', 'agent', 'editor', 'terminal', 'simple', 'openstudio'],
   },
   { k: 'settings', name: 'Settings', line: 'Settings, money and usage', col: '#2de2e6', apps: ['settings', 'stats'] },
 ];
