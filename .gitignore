@@ -8,3 +8,5 @@ next-env.d.ts
 
 # Orbit build output (scripts/build-orbit.mjs)
 public/orbit/
+# Open Studio build output (scripts/build-open.mjs)
+public/open/

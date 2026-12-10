@@ -6,9 +6,21 @@ import styles from './choose.module.css';
 
 export const dynamic = 'force-dynamic';
 
+const CHOICES = [
+  { ui: 'orbit', name: 'Orbit', what: 'Everything: every app, the orb, desktops and code.', mark: styles.markOrbit },
+  { ui: 'simple', name: 'Simple', what: 'Make, Lab, AI Center and Gallery. Light and quick on a phone.', mark: styles.markSimple },
+  {
+    ui: 'open',
+    name: 'Open Studio',
+    what: 'The open-source picture and video studio. Runs on your AI machine; pick a GPU to turn it on.',
+    mark: styles.markOpen,
+  },
+] as const;
+
 /**
- * The front door: pick Orbit (everything, the full look) or Simple (the light one: Make, Lab, AI
- * Center, Gallery). The choice is remembered on this browser; either one has a way back here.
+ * The front door: pick Orbit (everything), Simple (the light one) or Open Studio (the open-source
+ * picture and video studio on your AI machine). The choice is remembered on this browser; each one
+ * has a way back here.
  */
 export default async function Home() {
   if (!(await currentUser())) redirect('/login');
@@ -19,16 +31,17 @@ export default async function Home() {
       <p className={styles.kick}>Welcome back</p>
       <h1 className={styles.title}>How do you want to work?</h1>
       <div className={styles.choices}>
-        <a className={styles.choice} href="/choose?ui=simple">
-          <span className={styles.name}>Simple</span>
-          <span className={styles.what}>Make, Lab, AI Center and Gallery. Light and quick on a phone.</span>
-        </a>
-        <a className={styles.choice} href="/choose?ui=orbit">
-          <span className={styles.name}>Orbit</span>
-          <span className={styles.what}>Everything: every app, the orb, desktops and code.</span>
-        </a>
+        {CHOICES.map((c) => (
+          <a key={c.ui} className={styles.choice} href={`/choose?ui=${c.ui}`}>
+            <span className={`${styles.mark} ${c.mark}`} aria-hidden="true" />
+            <span className={styles.words}>
+              <span className={styles.name}>{c.name}</span>
+              <span className={styles.what}>{c.what}</span>
+            </span>
+          </a>
+        ))}
       </div>
-      <p className={styles.note}>Remembered on this device. Switch any time from the top of either one.</p>
+      <p className={styles.note}>Remembered on this device. Switch any time from the top of each one.</p>
     </main>
   );
 }

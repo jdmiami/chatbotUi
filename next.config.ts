@@ -10,9 +10,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Orbit is a static single-page app built into public/orbit (scripts/build-orbit.mjs).
+  // Orbit and Open Studio are static single-page apps built into public/orbit and public/open
+  // (scripts/build-orbit.mjs, scripts/build-open.mjs).
   async rewrites() {
-    return [{ source: '/orbit', destination: '/orbit/index.html' }];
+    return [
+      { source: '/orbit', destination: '/orbit/index.html' },
+      { source: '/open', destination: '/open/index.html' },
+    ];
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
