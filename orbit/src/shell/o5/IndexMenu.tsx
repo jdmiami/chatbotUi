@@ -7,20 +7,16 @@ import { ConfirmSheet } from '../../ui/components';
 import { AppArt } from '../../ui/AppArt';
 
 export const ENTRIES: { id: AppId; title: string; line: string }[] = [
-  { id: 'ai', title: 'Talk', line: 'Your own models' },
   { id: 'make', title: 'Make', line: 'Pictures, videos and restyles' },
   { id: 'gallery', title: 'Gallery', line: 'Everything you have made' },
   { id: 'draw', title: 'Draw', line: 'Live Draw and Flipbook' },
   { id: 'store', title: 'Store', line: 'Models, makers and styles' },
   { id: 'movies', title: 'Movies', line: 'soReal, the Lab and the Writer' },
-  { id: 'simple', title: 'Simple', line: 'The light page, in a window' },
+  { id: 'computers', title: 'Computers', line: 'Talk, Playground, VS Code and your desktops' },
   { id: 'editor', title: 'Code', line: 'Your projects' },
   { id: 'terminal', title: 'Terminal', line: 'A shell that stays open' },
   { id: 'agent', title: 'Antigravity', line: 'The coding agent' },
-  { id: 'playground', title: 'Playground', line: 'The full AI playground' },
-  { id: 'vscode', title: 'VS Code', line: 'The full editor' },
-  { id: 'desktop', title: 'Linux desktop', line: 'The whole machine' },
-  { id: 'windows', title: 'Windows PC', line: 'Your computer at home' },
+  { id: 'simple', title: 'Simple', line: 'The light page, in a window' },
   { id: 'stats', title: 'Stats', line: 'Every number, money and storage' },
   { id: 'settings', title: 'Settings', line: 'Make it yours' },
 ];

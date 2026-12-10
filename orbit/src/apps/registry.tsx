@@ -39,6 +39,7 @@ const raw: Record<AppId, () => Promise<{ default: ComponentType<AppProps> }>> = 
   store: () => import('./store/StoreApp'),
   movies: () => import('./movies/MoviesApp'),
   draw: () => import('./draw/DrawApp'),
+  computers: () => import('./computers/ComputersApp'),
   soreal: () => import('./soreal/SoRealApp'),
   writer: () => import('./writer/WriterApp'),
   style: () => import('./style/StyleApp'),
@@ -126,6 +127,15 @@ export const APPS: Record<AppId, AppMeta> = {
     tile: 'linear-gradient(145deg, #ff9a62, #e0457b 55%, #5b2a86)',
     glyph: '#fff4ea',
     component: lazy(loaders.make),
+  },
+  computers: {
+    id: 'computers',
+    name: 'Computers',
+    description: 'Talk to your own models, and the full Playground, VS Code, the Linux desktop and your Windows PC',
+    icon: 'bolt',
+    tile: 'linear-gradient(145deg, #7dff6a, #1f9d6b 55%, #0b2a3a)',
+    glyph: '#06210f',
+    component: lazy(loaders.computers),
   },
   draw: {
     id: 'draw',

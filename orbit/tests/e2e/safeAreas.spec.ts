@@ -5,10 +5,11 @@ import { mockAi } from './aiMocks';
 // for it. The browser here has no status bar, so the iPhone's insets are put in by hand.
 const TOP = 59;
 
-// The window each opens in: the Lab and the Writer are tabs of Movies, Live Draw and Flipbook of Draw.
-const HOME: Record<string, string> = { lab: 'movies', writer: 'movies', livedraw: 'draw', flipbook: 'draw' };
+// The window each opens in: the Lab and the Writer are tabs of Movies, Live Draw and Flipbook of Draw,
+// Talk and Playground of Computers.
+const HOME: Record<string, string> = { lab: 'movies', writer: 'movies', livedraw: 'draw', flipbook: 'draw', ai: 'computers', playground: 'computers' };
 
-for (const app of ['writer', 'store', 'gallery', 'make', 'lab', 'livedraw', 'flipbook', 'ai', 'settings', 'stats']) {
+for (const app of ['writer', 'store', 'gallery', 'make', 'lab', 'livedraw', 'flipbook', 'ai', 'playground', 'settings', 'stats']) {
   test(`${app}: nothing to read or tap under the status bar of the Home Screen app`, async ({ page }, info) => {
     test.skip(info.project.name === 'iphone-landscape', 'An iPhone on its side has no status bar.');
     await mockAi(page, 'off');

@@ -5,6 +5,10 @@ export type AppId =
   | 'terminal'
   | 'editor'
   | 'agent'
+  // Computers: Talk and the machine pages (Playground, VS Code, the Linux desktop, the Windows PC), as
+  // tabs of one app.
+  | 'computers'
+  // Talk, a Computers tab. Asking for it (or one of the machine pages) opens Computers on it.
   | 'ai'
   | 'make'
   // Draw: Live Draw and Flipbook, as tabs of one app.
@@ -39,15 +43,21 @@ const isMoviesTab = (a: string): a is MoviesTab => (MOVIE_TABS as readonly strin
 export const DRAW_TABS = ['livedraw', 'flipbook'] as const;
 export type DrawTab = (typeof DRAW_TABS)[number];
 const isDrawTab = (a: string): a is DrawTab => (DRAW_TABS as readonly string[]).includes(a);
+/** The tabs of Computers, in order: Talk first. */
+export const COMPUTER_TABS = ['ai', 'playground', 'vscode', 'desktop', 'windows'] as const;
+export type ComputersTab = (typeof COMPUTER_TABS)[number];
+const isComputersTab = (a: string): a is ComputersTab => (COMPUTER_TABS as readonly string[]).includes(a);
 
 /**
  * Apps that live inside another one now: the Style Changer in Make, soReal, the Lab and the Writer in
- * Movies, Live Draw and Flipbook in Draw. Asking for one opens the app it lives in.
+ * Movies, Live Draw and Flipbook in Draw, Talk and the machine pages in Computers. Asking for one opens
+ * the app it lives in.
  */
 export function homeOf(app: AppId): AppId {
   if (app === 'style') return 'make';
   if (isMoviesTab(app)) return 'movies';
   if (isDrawTab(app)) return 'draw';
+  if (isComputersTab(app)) return 'computers';
   return app;
 }
 
@@ -133,11 +143,13 @@ interface ShellState {
   moviesTab: MoviesTab;
   /** The Draw tab on show. Not persisted: Draw opens on Live Draw unless a tab is asked for. */
   drawTab: DrawTab;
+  /** The Computers tab on show. Not persisted: Computers opens on Talk unless a tab is asked for. */
+  computersTab: ComputersTab;
 
   /**
    * Open an app. The Style Changer is part of Make now: asking for it opens Make on "Restyle a video".
    * soReal, the Lab and the Writer are tabs of Movies: asking for one opens Movies on that tab. Live
-   * Draw and Flipbook are tabs of Draw, the same way.
+   * Draw and Flipbook are tabs of Draw, Talk and the machine pages tabs of Computers, the same way.
    */
   launch(app: AppId): void;
   goHome(): void;
@@ -183,12 +195,14 @@ export const useShell = create<ShellState>()(
       restyle: 0,
       moviesTab: 'soreal',
       drawTab: 'livedraw',
+      computersTab: 'ai',
 
       launch(asked) {
         const app = homeOf(asked);
         if (asked === 'style') set({ restyle: get().restyle + 1 });
         if (isMoviesTab(asked)) set({ moviesTab: asked });
         if (isDrawTab(asked)) set({ drawTab: asked });
+        if (isComputersTab(asked)) set({ computersTab: asked });
         const { openApps, split } = get();
         // Launching an app that isn't part of the split leaves split view (it stays enabled for later).
         const inSplit = split.enabled && (app === split.left || app === split.right);
@@ -247,7 +261,7 @@ export const useShell = create<ShellState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ShellState>;
         const split = { ...DEFAULT_SPLIT, ...(p.split ?? {}), enabled: false };
-        // Apps that live inside another one now (the Style Changer, the Movies and Draw tabs): a split
+        // Apps that live inside another one now (the Style Changer, the Movies, Draw and Computers tabs): a split
         // saved with one shows the app it lives in.
         split.left = homeOf(split.left);
         split.right = homeOf(split.right);
@@ -269,4 +283,4 @@ function migrate(s: Settings): Settings {
   return rest;
 }
 
-export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'ai', 'make', 'draw', 'store', 'movies', 'gallery', 'simple', 'stats', 'playground', 'vscode', 'desktop', 'windows', 'settings'];
+export const APP_ORDER: AppId[] = ['terminal', 'editor', 'agent', 'computers', 'make', 'draw', 'store', 'movies', 'gallery', 'simple', 'stats', 'settings'];

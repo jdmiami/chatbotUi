@@ -11,6 +11,7 @@ export type ArtId =
   | 'agent'
   | 'ai'
   | 'make'
+  | 'computers'
   | 'draw'
   | 'livedraw'
   | 'flipbook'
@@ -34,6 +35,7 @@ const TILES: Record<ArtId, [string, string, string?]> = {
   editor: ['#5b6cff', '#1d2690'],
   agent: ['#19c3a6', '#0a4f6e'],
   ai: ['#9b6bff', '#2563eb', '#06b6d4'],
+  computers: ['#7dff6a', '#1f9d6b', '#0b2a3a'],
   make: ['#ff9a62', '#e0457b', '#5b2a86'],
   draw: ['#ffd23f', '#ff8a3d', '#5a2d1c'],
   livedraw: ['#3b2a6e', '#7b3fd1', '#ff6fae'],
@@ -83,6 +85,8 @@ function Glyph({ id, uid }: { id: ArtId; uid: string }) {
           <path d="M44 41a7 7 0 0 1 6-5" stroke="#0a4f6e" strokeWidth="3" opacity="0.5" />
         </g>
       );
+    // Computers is Talk's speech bubble, in the Computers room's green.
+    case 'computers':
     case 'ai':
       return (
         <g>

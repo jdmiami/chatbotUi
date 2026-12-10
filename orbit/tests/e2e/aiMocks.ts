@@ -133,7 +133,7 @@ export async function openAi(page: Page) {
 
 /** Open the AI's menu (the orb at the top of Talk) and, if given, pick an item from it. */
 export async function aiMenu(page: Page, item?: string) {
-  await page.locator('.app-window[data-app="ai"]').getByRole('button', { name: /^Your AI:/ }).click();
+  await page.locator('.app-window[data-app="computers"] #cp-pane-ai').getByRole('button', { name: /^Your AI:/ }).click();
   const menu = page.getByRole('dialog', { name: 'Your AI' });
   await expect(menu).toBeVisible();
   if (item) {
@@ -145,7 +145,7 @@ export async function aiMenu(page: Page, item?: string) {
 
 /** Show the message box's folded tools (photos, web, picture) behind its +. */
 export async function showTools(page: Page) {
-  const win = page.locator('.app-window[data-app="ai"]');
+  const win = page.locator('.app-window[data-app="computers"] #cp-pane-ai');
   const more = win.getByRole('button', { name: 'Tools: photos, web, picture' });
   if (await more.isVisible()) await more.click();
   await expect(win.getByRole('button', { name: 'Search the web' })).toBeVisible();
@@ -153,7 +153,7 @@ export async function showTools(page: Page) {
 
 /** Every visible button in the AI window is on screen and at least `min` px tall and wide. */
 export async function expectTappable(page: Page, min = 44) {
-  const boxes = await page.locator('.app-window[data-app="ai"] button:visible').evaluateAll((els) =>
+  const boxes = await page.locator('.app-window[data-app="computers"] #cp-pane-ai button:visible').evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect();
       return { name: el.getAttribute('aria-label') || el.textContent?.trim() || '?', x: r.x, right: r.right, w: r.width, h: r.height };

@@ -71,7 +71,7 @@ test.describe('AI Store', () => {
     await win.getByRole('tab', { name: 'Your library' }).click();
     await expect(win.getByRole('heading', { name: 'Your library' })).toBeVisible();
     await win.getByRole('button', { name: 'Open Qwen 3.8 27B' }).first().click();
-    await expect(page.locator('.app-window[data-app="ai"]')).toBeVisible();
+    await expect(page.locator('.app-window[data-app="computers"] #cp-pane-ai')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
